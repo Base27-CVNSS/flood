@@ -1,1 +1,167 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vietnam Floodcaster | Dự báo lũ Việt Nam</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap"><style>*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#183044;font:14px 'Be Vietnam Pro',sans-serif}header,main,footer{padding:20px;max-width:1500px;margin:auto}header{background:#fff}h1{margin:0;color:#075985}h2{font-size:19px}.layout{display:grid;grid-template-columns:250px 1fr;gap:16px}aside,section{background:white;padding:16px;border:1px solid #dce5eb;border-radius:10px}#map{height:540px}button,select{font:inherit;padding:9px;border:1px solid #b9cbd7;border-radius:6px;background:white;cursor:pointer}aside button{display:block;width:100%;text-align:left;margin:5px 0}button:hover{background:#e0f2fe}table{border-collapse:collapse;width:100%}td,th{padding:10px;text-align:left;border-bottom:1px solid #e5e7eb}#chart{height:320px}.notice{background:#fff4db;padding:12px}.scroll{overflow:auto}@media(max-width:750px){.layout{grid-template-columns:1fr}#map{height:420px}}</style></head><body><header><h1>Vietnam Floodcaster</h1><p>Hệ thống WebGIS dự báo lũ Việt Nam · Base27-CVNSS</p><div class="notice">Trang nghiên cứu độc lập, không phải cảnh báo chính thức. Theo dõi <a href="https://nchmf.gov.vn/">NCHMF</a> và chính quyền địa phương.</div></header><main><div class="layout"><aside id="nav"><h2>Hệ thống sông</h2><noscript>Cần bật JavaScript.</noscript></aside><section><div id="map"></div><p id="status" role="status" aria-live="polite">Đang tải dữ liệu…</p></section></div><section><h2 id="heading">Dự báo lưu lượng</h2><select id="point"></select> <select id="issue"></select> <button id="live">GloFAS hiện tại</button> <button id="sample">Sự kiện lịch sử</button><p id="source"></p><div id="chart"></div><div id="alarm"></div></section><section><h2>Mùa lũ 1981–2025 (mô hình Google)</h2><div class="scroll" id="season"></div></section></main><footer>Nguồn: Google Flood Forecasting (CC BY 4.0), HydroSHEDS, Open-Meteo / Copernicus GloFAS (CC BY 4.0), Quyết định 05/2020/QĐ-TTg. Ngưỡng lưu lượng mô hình không tương đương báo động mực nước I–III. <a href="https://vietnam-floodcaster.vercel.app/">Trang tham chiếu</a>.</footer><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script><script src="app.js?v=20261224-3"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10283d">
+  <title>Floodcaster Việt Nam | Bản đồ và dự báo lưu lượng sông</title>
+  <meta name="description" content="Tra cứu 45 điểm mô hình trên 9 hệ thống sông, dự báo lưu lượng 7 ngày và phân bố đỉnh lũ giai đoạn 1981–2025. Dữ liệu phục vụ nghiên cứu.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/leaflet.css">
+  <link rel="stylesheet" href="dashboard.css?v=4">
+  <script>try { document.documentElement.dataset.theme=localStorage.getItem('flood-theme')||'light' } catch {}</script>
+  <script defer src="data/stations.js?v=4"></script>
+  <script defer src="history.js?v=4"></script>
+  <script defer src="app.js?v=4"></script>
+  <script defer src="assets/leaflet.js"></script>
+  <script defer src="data/atlas.js?v=4"></script>
+  <script defer src="map.js?v=4"></script>
+</head>
+<body id="overview">
+<a class="skip" href="#report">Đến biểu đồ lưu lượng</a>
+<header>
+  <div class="wrap top">
+    <a class="brand" href="#overview"><img src="assets/mark.svg" width="38" height="38" alt="">Floodcaster<span>Việt Nam</span></a>
+    <nav aria-label="Điều hướng">
+      <a href="#overview" class="current" id="overviewLink"><i data-icon="map"></i>Tổng quan</a>
+      <a href="#season" id="seasonLink"><i data-icon="calendar"></i>Mùa lũ</a>
+      <button data-open="directory"><i data-icon="list"></i>Danh mục điểm</button>
+    </nav>
+    <div class="tools">
+      <time id="clock" aria-label="Giờ Việt Nam"></time>
+      <button class="square" id="theme" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối"><i data-icon="moon"></i></button>
+      <button class="square" data-open="help" title="Nguồn và hướng dẫn" aria-label="Nguồn và hướng dẫn"><i data-icon="info"></i></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Dự báo lũ Việt Nam</h1>
+      <div class="counts"><span><i data-icon="waves"></i>9 hệ thống sông</span><span><i data-icon="pin"></i>45 điểm mô hình</span></div>
+    </div>
+    <div class="notice"><i data-icon="shield"></i><span>Dữ liệu nghiên cứu, không thay thế cảnh báo chính thức.</span> <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener">Xem bản tin NCHMF <i data-icon="out"></i></a></div>
+  </div>
+  <noscript><p class="error">Bật JavaScript để tương tác với bản đồ. Xem bản tin chính thức tại <a href="https://nchmf.gov.vn/">NCHMF</a>.</p></noscript>
+  <div class="workspace">
+    <aside class="card sidebar" id="sidebar" aria-label="Chọn hệ thống sông">
+      <div class="row side-title"><h2>Hệ thống sông</h2><span class="badge">9</span></div>
+      <label class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Tìm sông, địa điểm…" aria-label="Tìm sông hoặc địa điểm" autocomplete="off"></label>
+      <div id="rivers">
+        <p>Miền Bắc · Sông Hồng, Thái Bình, Kỳ Cùng – Bằng Giang</p>
+        <p>Miền Trung · Sông Mã, Cả, Thu Bồn – Vu Gia, Ba</p>
+        <p>Miền Nam · Sông Đồng Nai, Cửu Long</p>
+      </div>
+    </aside>
+    <section class="card map-card" id="mapCard" aria-label="Bản đồ hệ thống sông">
+      <div id="map" aria-label="Bản đồ các điểm mô hình lưu lượng"><p id="mapMessage" role="status">Đang mở bản đồ…</p></div>
+      <div class="map-bar">
+        <button id="layers" class="float" aria-expanded="false" aria-controls="layerPanel"><i data-icon="layers"></i>Lớp bản đồ<i data-icon="down"></i></button>
+        <button id="expand" class="float square" title="Mở rộng bản đồ" aria-label="Mở rộng bản đồ"><i data-icon="expand"></i></button>
+      </div>
+      <div id="layerPanel" class="float" hidden>
+        <label><input type="checkbox" id="catchments" checked>Lưu vực</label>
+        <label><input type="checkbox" id="streams" checked>Sông và hồ</label>
+        <label><input type="checkbox" id="names" checked>Địa danh</label>
+        <label><input type="checkbox" id="streets">Đường phố OSM</label>
+      </div>
+      <div class="zoom">
+        <button class="square float" id="home" title="Xem toàn vùng" aria-label="Xem toàn vùng"><i data-icon="focus"></i></button>
+        <div class="float">
+          <button class="square" id="plus" aria-label="Phóng to" title="Phóng to"><i data-icon="plus"></i></button>
+          <button class="square" id="minus" aria-label="Thu nhỏ" title="Thu nhỏ"><i data-icon="minus"></i></button>
+        </div>
+      </div>
+      <div class="legend float">
+        <span><b class="dot selected"></b>Đang chọn</span>
+        <span><b class="dot hub"></b>Có trên Flood Hub</span>
+        <span><b class="dot"></b>Điểm khác</span>
+        <span id="zoneKey"><b class="patch"></b>Lưu vực đang chọn</span>
+      </div>
+      <div id="mapCredit">Natural Earth · HydroSHEDS · <a href="https://leafletjs.com/">Leaflet</a></div>
+      <div id="tileError" class="float" role="status" hidden>Không tải được lớp đường phố. Đã trở về bản đồ khái quát.</div>
+      <button id="mapDetails" class="float" hidden></button>
+    </section>
+    <section class="card report" id="report" aria-label="Dữ liệu tại điểm mô hình">
+      <div class="row location">
+        <div class="pin"><i data-icon="pin"></i></div>
+        <div class="grow">
+          <div class="location-name"><h2 id="station">Hà Nội</h2><i data-icon="down"></i>
+            <select id="point" aria-label="Chọn điểm mô hình"></select>
+          </div>
+          <p id="coordinates">Sông Hồng</p>
+        </div>
+        <button id="locate" class="square border" title="Định vị trên bản đồ" aria-label="Định vị trên bản đồ"><i data-icon="locate"></i></button>
+      </div>
+      <div class="mode">
+        <button id="live" aria-pressed="true"><i data-icon="activity"></i>Dự báo 7 ngày</button>
+        <button id="sample" aria-pressed="false"><i data-icon="history"></i>Lịch sử</button>
+      </div>
+      <div class="issue-row" id="issueRow" hidden>
+        <strong id="event"></strong><label>Kỳ <select id="issue" aria-label="Ngày phát hành dự báo lịch sử"></select></label>
+      </div>
+      <div id="importPanel" hidden>
+        <div class="row"><strong>Lịch sử trên máy</strong><button id="getFile" class="border">Chọn ZIP</button></div>
+        <p id="importText">Chọn vietnam_floodcaster_data.zip để xem chuỗi lịch sử. Tệp chỉ được đọc trong trình duyệt.</p>
+        <input type="file" id="historyFile" accept=".zip" hidden>
+      </div>
+      <div id="offline" role="status" hidden></div>
+      <div class="row chart-head">
+        <h3>Lưu lượng <span>(m³/s)</span></h3>
+        <div class="row small-actions">
+          <button class="square" id="tableToggle" title="Xem bảng số liệu" aria-label="Xem bảng số liệu"><i data-icon="table"></i></button>
+          <button class="square" id="csv" title="Tải CSV" aria-label="Tải CSV"><i data-icon="download"></i></button>
+          <button class="square" id="refresh" title="Tải lại dự báo" aria-label="Tải lại dự báo"><i data-icon="refresh"></i></button>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div id="chartArea">
+        <div id="chart"></div>
+        <div id="tip" hidden></div>
+        <div id="gridData" tabindex="0" hidden></div>
+      </div>
+      <div id="source" role="status" aria-live="polite">Đang đọc dữ liệu…</div>
+      <div class="levels">
+        <div class="row"><h3>Mực nước báo động <span>(m)</span></h3><button data-open="help" title="Cách đọc ngưỡng báo động" aria-label="Cách đọc ngưỡng báo động"><i data-icon="info"></i></button></div>
+        <div id="alarm"></div>
+        <p id="alarmNote"></p>
+      </div>
+    </section>
+    <section class="card season" id="season">
+      <div class="row section-head">
+        <h2><i data-icon="calendar"></i>Đỉnh lũ theo tháng</h2>
+        <span class="period">1981 – 2025</span>
+      </div>
+      <p>Số năm có đỉnh lưu lượng lớn nhất rơi vào từng tháng trong 45 năm mô phỏng.</p>
+      <div class="scroll" tabindex="0" aria-label="Bảng mùa lũ theo tháng"><table id="heat"></table></div>
+      <div class="row foot"><span>Google Flood Forecasting</span><div id="scale"></div></div>
+    </section>
+    <section class="card summary" id="summary">
+      <div class="row section-head"><h2><i data-icon="waves"></i>Thông tin lưu vực</h2><button data-open="help" aria-label="Xem nguồn dữ liệu" title="Nguồn dữ liệu"><i data-icon="info"></i></button></div>
+      <div id="basinSummary"></div>
+    </section>
+  </div>
+</main>
+<footer class="wrap row"><span>Vietnam Floodcaster · Base27-CVNSS</span><div><button data-open="help">Nguồn và phương pháp</button><a href="https://github.com/Base27-CVNSS/flood" target="_blank" rel="noopener">GitHub <i data-icon="out"></i></a></div></footer>
+<dialog id="directory" aria-labelledby="dirTitle">
+  <div class="row section-head"><h2 id="dirTitle">Danh mục điểm mô hình</h2><button class="square" data-close aria-label="Đóng"><i data-icon="x"></i></button></div>
+  <label class="search"><i data-icon="search"></i><input id="filterPoints" type="search" placeholder="Tìm trong 45 điểm…" aria-label="Tìm trong danh mục"></label>
+  <div class="scroll"><table><thead><tr><th>Điểm mô hình</th><th>Sông</th><th>Hệ thống</th><th>Flood Hub</th></tr></thead><tbody id="allPoints"></tbody></table></div>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="row section-head"><h2 id="helpTitle">Nguồn và phương pháp</h2><button class="square" data-close aria-label="Đóng"><i data-icon="x"></i></button></div>
+  <div class="copy">
+    <p>WebGIS phục vụ nghiên cứu. Để theo dõi cảnh báo chính thức, hãy xem <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener">Trung tâm Dự báo khí tượng thủy văn quốc gia</a> và thông báo của chính quyền địa phương.</p>
+    <h3>Dự báo 7 ngày</h3>
+    <p><a href="https://open-meteo.com/en/docs/flood-api">Open-Meteo / Copernicus GloFAS</a> cung cấp lưu lượng trung bình ngày theo ô lưới mô hình. Điểm mô hình có thể lệch vị trí trạm. Thời gian truy xuất hiển thị theo giờ Việt Nam. Ngày thiếu dữ liệu được bỏ trống, không tính vào cực trị.</p>
+    <h3>Sự kiện lịch sử và mùa lũ</h3>
+    <p>Chọn tệp vietnam_floodcaster_data.zip từ máy trong mục Lịch sử. Dữ liệu được giữ trong bộ nhớ của thẻ trình duyệt đến khi tải lại trang. Chuỗi dự báo lại của Google Flood Forecasting trong bộ <a href="https://vietnam-floodcaster.vercel.app/">Vietnam Floodcaster</a> (distributed_model_2026_11) gồm ngày phát hành và 10 ngày kế tiếp. Mỗi kỳ là một lần chạy mô hình. Đây không phải số đo tại trạm hoặc dự báo hiện tại.</p>
+    <p>Mỗi năm từ 1981 đến 2025 đóng góp một đỉnh lưu lượng vào bảng tháng của từng hệ thống. Màu đậm biểu thị nhiều năm hơn. Ký hiệu Flood Hub theo danh mục đi kèm. Màu điểm và lưu vực không thể hiện mức nguy hiểm.</p>
+    <h3>Mực nước và lưu lượng</h3>
+    <p>Các ngưỡng tham khảo theo <a href="https://vanban.chinhphu.vn/default.aspx?pageid=27160&amp;docid=199001">Quyết định 05/2020/QĐ-TTg</a> trong bộ dữ liệu, tính bằng mét tại trạm được ghi tên. Không dùng lưu lượng (m³/s) để kết luận vượt báo động I, II hoặc III. Mô hình không thể hiện đầy đủ vận hành hồ, ngập đô thị hay nước dâng.</p>
+    <h3>Bản đồ và ghi công</h3>
+    <p>Nền khái quát <a href="https://www.naturalearthdata.com/">Natural Earth</a>, ranh lưu vực đã giản lược từ <a href="https://www.hydrosheds.org/">HydroSHEDS</a> © WWF, hiển thị bằng Leaflet. Lớp đường phố tùy chọn © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Bản đồ chỉ dùng để định vị tương đối.</p>
+    <p>Google Flood Forecasting và Open-Meteo / Copernicus GloFAS · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Dữ liệu được Việt hóa, định dạng lại và tính cực trị. <a href="NOTICE.txt">Điều kiện sử dụng lớp lưu vực và ghi công</a>.</p>
+  </div>
+</dialog>
+</body></html>

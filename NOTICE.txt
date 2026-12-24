@@ -1,0 +1,39 @@
+Vietnam Floodcaster · Base27-CVNSS
+
+This application displays generalized watershed outlines as part of the map only.
+The HydroSHEDS material is licensed for use within this application only.
+No standalone copying, sublicensing, redistribution, reverse engineering,
+decompilation, disassembly or development use of the embedded HydroSHEDS
+material is granted. The HydroSHEDS v1 License Agreement (Appendix A)
+applies to its use and is incorporated by reference. WWF is an intended
+third-party beneficiary. Obtain original data and licenses directly from
+https://www.hydrosheds.org/products/hydrobasins
+https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v1_4.pdf
+
+This product Vietnam Floodcaster incorporates data from the HydroSHEDS version 1 database
+which is © World Wildlife Fund, Inc. (2006-2022) and has been used herein under license. WWF
+has not evaluated the data as altered and incorporated within Vietnam Floodcaster, and therefore
+gives no warranty regarding its accuracy, completeness, currency or suitability for any particular
+purpose. Portions of the HydroSHEDS v1 database incorporate data which are the intellectual
+property rights of © USGS (2006-2008), NASA (2000-2005), ESRI (1992-1998), CIAT (2004-2006),
+UNEP-WCMC (1993), WWF (2004), Commonwealth of Australia (2007), and Her Royal Majesty and
+the British Crown and are used under license. The HydroSHEDS v1 database and more information
+are available at https://www.hydrosheds.org.
+
+Lehner, B., Verdin, K., Jarvis, A. (2008). New global hydrography derived from
+spaceborne elevation data. Eos, Transactions, AGU, 89(10), 93–94.
+Lehner, B., Grill, G. (2013). Global river hydrography and network routing.
+Hydrological Processes, 27, 2171–2186. https://doi.org/10.1002/hyp.9740
+
+Made with Natural Earth (public domain). Reduced from ne_50m_admin_0_countries,
+ne_10m_rivers_lake_centerlines and ne_10m_lakes. https://naturalearthdata.com/
+Optional street tiles © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+Leaflet, BSD-2-Clause (assets/Leaflet-LICENSE.txt). Inter, SIL OFL (assets/Inter-OFL.txt).
+
+Historical model data credited in the supplied Vietnam Floodcaster dataset to Google
+Flood Forecasting, distributed_model_2026_11. https://vietnam-floodcaster.vercel.app/
+Daily forecasts via Open-Meteo, Copernicus Emergency Management Service / GloFAS.
+https://open-meteo.com/en/docs/flood-api
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Selected data, Vietnamese labels, rounding, calendar formatting and extrema by Base27-CVNSS.
+The sources do not endorse the site. No warranty is given. This is not an official warning.

@@ -1,9 +1,405 @@
-async function timedFetch(url,opts={}){const c=new AbortController();const t=setTimeout(()=>c.abort(),8000);try{return await fetch(url,{...opts,signal:c.signal})}finally{clearTimeout(t)}}
-const origin='https://vietnam-floodcaster.vercel.app/data/';const $=id=>document.getElementById(id);async function data(path){for(const base of ['data/']){try{const r=await timedFetch(base+path);if(r.ok)return await r.json()}catch(e){}}throw Error('Không tải được '+path)}
-const map=L.map('map').setView([16,106],6);const light=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);const dark=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors © CARTO'});L.control.layers({'Bản đồ đường phố':light,'Nền tối':dark}).addTo(map);let chart=null;function getChart(){if(!chart&&window.echarts){try{chart=window.echarts.init($('chart'))}catch(e){}}return chart}window.addEventListener('resize',()=>chart?.resize());let region,basin,gauge,sample,seq=0;function plot(x,y){if(!getChart()){const t=document.createElement('table');x.forEach((day,i)=>{const r=t.insertRow();r.insertCell().textContent=day;r.insertCell().textContent=y[i]==null?'Không có dữ liệu':y[i]+' m³/s'});$('chart').replaceChildren(t);return}chart.setOption({tooltip:{trigger:'axis'},xAxis:{type:'category',data:x},yAxis:{type:'value',name:'m³/s'},series:[{type:'line',data:y,areaStyle:{opacity:.12}}]},true)}function alarm(){const a=region.alarms[gauge.alarm];$('alarm').textContent=a?'Mực nước báo động I / II / III (m): '+a.slice(1).join(' / ')+' · Theo dữ liệu Quyết định 05/2020/QĐ-TTg':'Không có ngưỡng mực nước trạm trong bộ dữ liệu.'}
-async function historical(){const token=++seq;const b=basin,g=gauge;chart?.clear();$('source').textContent='Đang tải sự kiện lịch sử…';try{sample=await data(b.id+'/sample.json');if(token!==seq)return;$('issue').replaceChildren(...sample.issues.map(i=>new Option(i.issued,i.issued)));$('issue').value=sample.default_issue;showSample()}catch(e){if(token===seq)$('source').textContent=e.message}}
-function showSample(){if(!sample)return;const i=sample.issues.find(i=>i.issued===$('issue').value);if(!i)return;plot(sample.lead_days.map(d=>'Ngày +'+d),i.flow[gauge.id]||[]);$('source').textContent='Dữ liệu lịch sử, không phải dự báo hiện tại · '+sample.title+' · '+sample.source}
-async function live(){const token=++seq,g=gauge;chart?.clear();$('source').textContent='Đang tải GloFAS…';try{const u=new URL('https://flood-api.open-meteo.com/v1/flood');u.search=new URLSearchParams({latitude:g.lat,longitude:g.lon,daily:'river_discharge',forecast_days:7,});const r=await timedFetch(u);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(token!==seq)return;plot(d.daily.time,d.daily.river_discharge);$('source').textContent='GloFAS qua Open-Meteo · truy xuất '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' ICT. Không so sánh trực tiếp với ngưỡng Google.'}catch(e){if(token===seq)$('source').textContent='Không có dữ liệu trực tuyến: '+e.message}}
-function choose(b,g){basin=b;gauge=g||b.gauges[0];$('heading').textContent=b.vi+' · '+gauge.place;$('point').replaceChildren(...b.gauges.map(p=>new Option(p.place+' – '+p.river,p.id)));$('point').value=gauge.id;alarm();map.panTo([gauge.lat,gauge.lon]);live()}
-$('point').onchange=()=>choose(basin,basin.gauges.find(g=>g.id===$('point').value));$('issue').onchange=()=>{++seq;showSample()};$('live').onclick=live;$('sample').onclick=historical;
-(async()=>{try{region={"groups":[{"id":"north","vi":"Miền Bắc"},{"id":"central","vi":"Miền Trung"},{"id":"south","vi":"Miền Nam"}],"alarms":{"Lào Cai":["Thao",80,82,83.5],"Yên Bái":["Thao",30,31,32],"Phú Thọ":["Thao",17.5,18.2,19],"Hòa Bình":["Đà",20,21,22],"Hà Giang":["Lô",99,101,103],"Tuyên Quang":["Lô",22,24,26],"Vụ Quang":["Lô",18.3,19.5,20.5],"Sơn Tây":["Hồng",12.4,13.4,14.4],"Hà Nội":["Hồng",9.5,10.5,11.5],"Gia Bảy":["Cầu",25,26,27],"Đáp Cầu":["Cầu",4.3,5.3,6.3],"Phủ Lạng Thương":["Thương",4.3,5.3,6.3],"Lục Nam":["Lục Nam",4.3,5.3,6.3],"Phả Lại":["Thái Bình",4,5,6],"Lạng Sơn":["Kỳ Cùng",252,254,256],"Văn Mịch":["Bắc Giang",187,188,190],"Bằng Giang":["Bằng Giang",180.5,181.5,182.5],"Xã Là":["Mã",279.5,280.5,281.5],"Cẩm Thủy":["Mã",17.5,19,20.2],"Xuân Khánh":["Chu",9,10.4,12],"Giàng":["Mã",4,5.5,6.5],"Dừa":["Cả",20.5,22.5,24.5],"Nghĩa Khánh":["Hiếu",38,39,40],"Nam Đàn":["Cả",5.4,6.9,7.9],"Linh Cảm":["La",4.5,5.5,6.5],"Chợ Tràng":["Lam",3,4,5],"Thành Mỹ":["Cái",15,19,22],"Ái Nghĩa":["Vu Gia",6.5,8,9],"Nông Sơn":["Thu Bồn",11,13,15],"Câu Lâu":["Thu Bồn",2,3,4],"An Khê":["Ba",404.5,405.5,406.5],"Ayun Pa":["Ba",153,154.5,156],"Củng Sơn":["Ba",29.5,32,34.5],"Phú Lâm":["Đà Rằng",1.7,2.7,3.7],"Tà Lài":["Đồng Nai",112,112.5,113],"Phú Hiệp":["La Ngà",104.5,105.5,106.5],"Trị An reservoir":["Đồng Nai",61.4,61.6,61.8],"Phước Hòa":["Bé",28,29,30],"Dầu Tiếng":["Sài Gòn",2,2.5,3],"Biên Hòa":["Đồng Nai",1.8,2,2.2],"Kon Tum":["Đăk Bla",518,519.5,520.5],"Bản Đôn":["Srêpôk",171,173,174],"Tân Châu":["Mekong (Tiền)",3.5,4,4.5]},"basins":[{"id":"red","group":"north","vi":"Sông Hồng","season":{"years":[0,0,0,0,0,2,15,20,7,1,0,0]},"gauges":[{"id":"subhybas_4120995700","place":"Lào Cai","river":"Thao","lat":22.485417,"lon":103.977083,"flood_hub":false,"alarm":"Lào Cai"},{"id":"subhybas_4121017290","place":"Yên Bái","river":"Thao","lat":21.55625,"lon":105.00625,"flood_hub":true,"alarm":"Yên Bái"},{"id":"subhybas_4121545570","place":"Phú Thọ","river":"Thao","lat":21.360417,"lon":105.264583,"flood_hub":true,"alarm":"Phú Thọ"},{"id":"subhybas_4121549500","place":"Hòa Bình","river":"Đà","lat":20.822917,"lon":105.339583,"flood_hub":false,"alarm":"Hòa Bình"},{"id":"subhybas_4120990120","place":"Hà Giang","river":"Lô","lat":22.71875,"lon":104.972917,"flood_hub":false,"alarm":"Hà Giang"},{"id":"subhybas_4121541980","place":"Tuyên Quang","river":"Lô","lat":21.772917,"lon":105.285417,"flood_hub":false,"alarm":"Tuyên Quang"},{"id":"subhybas_4121017070","place":"Vụ Quang","river":"Lô","lat":21.564583,"lon":105.26875,"flood_hub":false,"alarm":"Vụ Quang"},{"id":"subhybas_4121025150","place":"Sơn Tây","river":"Hồng","lat":21.164583,"lon":105.489583,"flood_hub":false,"alarm":"Sơn Tây"},{"id":"subhybas_4121548380","place":"Hà Nội","river":"Hồng","lat":20.985417,"lon":105.90625,"flood_hub":false,"alarm":"Hà Nội"}]},{"id":"thaibinh","group":"north","vi":"Sông Thái Bình","season":{"years":[0,0,0,0,1,6,8,20,8,1,1,0]},"gauges":[{"id":"subhybas_4121016290","place":"Thái Nguyên","river":"Cầu","lat":21.60625,"lon":105.847917,"flood_hub":false,"alarm":"Gia Bảy"},{"id":"subhybas_4121546730","place":"Đáp Cầu","river":"Cầu","lat":21.210417,"lon":106.127083,"flood_hub":false,"alarm":"Đáp Cầu"},{"id":"subhybas_4121024440","place":"Phủ Lạng Thương","river":"Thương","lat":21.197917,"lon":106.310417,"flood_hub":false,"alarm":"Phủ Lạng Thương"},{"id":"subhybas_4121546120","place":"Lục Nam","river":"Lục Nam","lat":21.29375,"lon":106.402083,"flood_hub":false,"alarm":"Lục Nam"},{"id":"subhybas_4121026380","place":"Phả Lại","river":"Thái Bình","lat":21.097917,"lon":106.297917,"flood_hub":false,"alarm":"Phả Lại"}]},{"id":"kycung","group":"north","vi":"Sông Kỳ Cùng – Bằng Giang","season":{"years":[0,0,0,1,1,4,10,19,7,3,0,0]},"gauges":[{"id":"subhybas_4121541310","place":"Lạng Sơn","river":"Kỳ Cùng","lat":21.864583,"lon":106.69375,"flood_hub":false,"alarm":"Lạng Sơn"},{"id":"subhybas_4121539080","place":"Văn Mịch","river":"Bắc Giang","lat":22.09375,"lon":106.39375,"flood_hub":false,"alarm":"Văn Mịch"},{"id":"subhybas_4121002480","place":"near the border","river":"Kỳ Cùng","lat":22.19375,"lon":106.660417,"flood_hub":false,"alarm":null},{"id":"subhybas_4121534100","place":"Cao Bằng","river":"Bằng Giang","lat":22.59375,"lon":106.360417,"flood_hub":false,"alarm":"Bằng Giang"}]},{"id":"ma","group":"central","vi":"Sông Mã","season":{"years":[0,0,0,0,0,0,3,17,18,6,1,0]},"gauges":[{"id":"subhybas_4121030010","place":"Xã Là","river":"Mã","lat":20.910417,"lon":103.96875,"flood_hub":false,"alarm":"Xã Là"},{"id":"subhybas_4121554140","place":"Cẩm Thủy","river":"Mã","lat":20.19375,"lon":105.49375,"flood_hub":false,"alarm":"Cẩm Thủy"},{"id":"subhybas_4121556200","place":"Xuân Khánh","river":"Chu","lat":19.910417,"lon":105.61875,"flood_hub":false,"alarm":"Xuân Khánh"},{"id":"subhybas_4120015100","place":"Giàng","river":"Mã","lat":19.772917,"lon":105.85625,"flood_hub":false,"alarm":"Giàng"}]},{"id":"ca","group":"central","vi":"Sông Cả (Sông Lam)","season":{"years":[0,0,0,0,0,0,1,3,21,19,1,0]},"gauges":[{"id":"subhybas_4121562180","place":"Dừa","river":"Cả","lat":18.960417,"lon":105.089583,"flood_hub":true,"alarm":"Dừa"},{"id":"subhybas_4121054900","place":"Nghĩa Khánh","river":"Hiếu","lat":19.35625,"lon":105.372917,"flood_hub":false,"alarm":"Nghĩa Khánh"},{"id":"subhybas_4121564010","place":"Nam Đàn","river":"Cả","lat":18.614583,"lon":105.577083,"flood_hub":true,"alarm":"Nam Đàn"},{"id":"subhybas_4121067710","place":"Linh Cảm","river":"La","lat":18.560417,"lon":105.622917,"flood_hub":false,"alarm":"Linh Cảm"},{"id":"subhybas_4121563830","place":"Chợ Tràng","river":"Lam","lat":18.64375,"lon":105.70625,"flood_hub":false,"alarm":"Chợ Tràng"}]},{"id":"thubon","group":"central","vi":"Sông Thu Bồn – Vu Gia","season":{"years":[0,0,0,0,1,0,0,0,3,17,19,5]},"gauges":[{"id":"subhybas_4121103210","place":"Thành Mỹ","river":"Cái","lat":15.814583,"lon":107.852083,"flood_hub":false,"alarm":"Thành Mỹ"},{"id":"subhybas_4121579760","place":"Ái Nghĩa","river":"Vu Gia","lat":15.864583,"lon":108.060417,"flood_hub":true,"alarm":"Ái Nghĩa"},{"id":"subhybas_4121103410","place":"Nông Sơn","river":"Thu Bồn","lat":15.797917,"lon":108.064583,"flood_hub":false,"alarm":"Nông Sơn"},{"id":"subhybas_4121102750","place":"Câu Lâu","river":"Thu Bồn","lat":15.860417,"lon":108.264583,"flood_hub":false,"alarm":"Câu Lâu"}]},{"id":"ba","group":"central","vi":"Sông Ba (Đà Rằng)","season":{"years":[0,0,0,0,0,1,1,0,2,11,23,7]},"gauges":[{"id":"subhybas_4121587510","place":"An Khê","river":"Ba","lat":13.922917,"lon":108.60625,"flood_hub":false,"alarm":"An Khê"},{"id":"subhybas_4121129640","place":"Ayun Pa","river":"Ba","lat":13.389583,"lon":108.45625,"flood_hub":false,"alarm":"Ayun Pa"},{"id":"subhybas_4121132940","place":"Củng Sơn","river":"Ba","lat":13.027083,"lon":109.047917,"flood_hub":false,"alarm":"Củng Sơn"},{"id":"subhybas_4120016210","place":"Phú Lâm","river":"Đà Rằng","lat":13.064583,"lon":109.310417,"flood_hub":true,"alarm":"Phú Lâm"}]},{"id":"dongnai","group":"south","vi":"Sông Đồng Nai","season":{"years":[0,0,0,0,0,0,2,11,18,12,2,0]},"gauges":[{"id":"subhybas_4121596120","place":"Tà Lài","river":"Đồng Nai","lat":11.364583,"lon":107.360417,"flood_hub":false,"alarm":"Tà Lài"},{"id":"subhybas_4121147440","place":"Phú Hiệp","river":"La Ngà","lat":11.172917,"lon":107.46875,"flood_hub":false,"alarm":"Phú Hiệp"},{"id":"subhybas_4121147980","place":"Trị An","river":"Đồng Nai","lat":11.10625,"lon":106.96875,"flood_hub":false,"alarm":"Trị An reservoir"},{"id":"subhybas_4121146970","place":"Phước Hòa","river":"Bé","lat":11.24375,"lon":106.847917,"flood_hub":false,"alarm":"Phước Hòa"},{"id":"subhybas_4121147240","place":"Dầu Tiếng","river":"Sài Gòn","lat":11.202083,"lon":106.385417,"flood_hub":false,"alarm":"Dầu Tiếng"},{"id":"subhybas_4121149310","place":"Biên Hòa","river":"Đồng Nai","lat":10.872917,"lon":106.84375,"flood_hub":false,"alarm":"Biên Hòa"}]},{"id":"mekong","group":"south","vi":"Sông Cửu Long","season":{"years":[0,0,0,0,0,0,0,8,23,14,0,0]},"gauges":[{"id":"subhybas_4121119300","place":"Kon Tum","river":"Đăk Bla","lat":14.360417,"lon":107.964583,"flood_hub":false,"alarm":"Kon Tum"},{"id":"subhybas_4121134430","place":"Bản Đôn","river":"Srêpôk","lat":12.897917,"lon":107.777083,"flood_hub":false,"alarm":"Bản Đôn"},{"id":"subhybas_4121139930","place":"Kratié, Cambodia","river":"Mekong","lat":12.26875,"lon":105.952083,"flood_hub":true,"alarm":null},{"id":"subhybas_4121149890","place":"Tân Châu","river":"Mekong (Tiền)","lat":10.777083,"lon":105.335417,"flood_hub":true,"alarm":"Tân Châu"}]}]};for(const group of region.groups){const h=document.createElement('h3');h.textContent=group.vi;$('nav').append(h);for(const b of region.basins.filter(b=>b.group===group.id)){const button=document.createElement('button');button.textContent=b.vi;button.onclick=()=>choose(b);$('nav').append(button);for(const g of b.gauges){L.circleMarker([g.lat,g.lon],{radius:6,color:g.flood_hub?'#0284c7':'#64748b'}).addTo(map).bindTooltip(g.place).on('click',()=>choose(b,g))}}}const table=document.createElement('table');const row=table.insertRow();['Hệ thống',...Array.from({length:12},(_,i)=>i+1)].forEach(v=>row.insertCell().textContent=v);for(const b of region.basins){const r=table.insertRow();r.insertCell().textContent=b.vi;for(const v of b.season.years){const c=r.insertCell();c.textContent=v;c.style.background='rgba(2,132,199,'+(v/45)+')'}}$('season').append(table);$('status').textContent=region.basins.length+' hệ thống · '+region.basins.reduce((n,b)=>n+b.gauges.length,0)+' điểm mô hình. Chấm xám: ngoài phạm vi Flood Hub.';choose(region.basins[0]);map.setView([16,106],6);try{const geo=await data('basins.geojson');L.geoJSON(geo,{style:{color:'#0284c7',weight:1,fillOpacity:.06},interactive:false}).addTo(map).bringToBack()}catch(e){$('status').textContent+=' Chưa có tệp ranh giới lưu vực.'}}catch(e){$('status').textContent=e.message+' · Hãy bổ sung thư mục data/ từ ZIP gốc.'}})();
+
+'use strict';
+const $ = id => document.getElementById(id);
+const paths = {
+  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16m6-14v16',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M7 14h2m4 0h3M7 17h2',
+  list:'M8 6h13M8 12h13M8 18h13M3 6h.8M3 12h.8M3 18h.8',
+  moon:'M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z',
+  sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5m11-11L19 5',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5M12 7.5v.2',
+  waves:'M2 6q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 18q2.5-3 5 0t5 0 5 0 5 0',
+  river:'M3 4h11q4 0 4 3t-4 3H9q-3 0-3 3t3 3h9q3 0 3 4M3 8h9M2 19q2 2 6 2h8',
+  pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  shield:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM12 8v4m0 3v.3',
+  out:'M7 17 18 6M7 6h11v11',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  layers:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  down:'m6 9 6 6 6-6',
+  expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+  focus:'M9 3H5q-2 0-2 2v4m12-6h4q2 0 2 2v4M3 15v4q0 2 2 2h4m12-6v4q0 2-2 2h-4M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  locate:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 2v4m0 12v4M2 12h4m12 0h4M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  plus:'M5 12h14M12 5v14',minus:'M5 12h14',x:'M5 5l14 14M5 19 19 5',
+  activity:'M2 12h5l3-9 4 18 3-9h5',
+  history:'M3 12a9 9 0 1 1 3 7M3 5v7h6m3-5v5l4 2',
+  table:'M3 4h18v16H3zM3 9h18M3 14h18M10 9v11',
+  download:'M12 3v12M7 10l5 5 5-5M4 15v5h16v-5',
+  refresh:'M20 10a8 8 0 0 0-14-4L3 9m0 0V3m0 6h6m-5 5a8 8 0 0 0 14 4l3-3m0 0v6m0-6h-6',
+  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+  peak:'m3 17 6-6 4 4 8-9m-7 0h7v7',
+  low:'m3 7 6 6 4-4 8 9m-7 0h7v-7'
+};
+const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
+document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML=icon(el.dataset.icon));
+const tz='Asia/Ho_Chi_Minh';
+const vnTime = date => date.toLocaleTimeString('vi-VN',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const dateLabel = iso => iso.split('-').reverse().join('/');
+const shortDate = iso => dateLabel(iso).slice(0,5);
+const plusDays = (iso,n) => new Date(Date.parse(iso)+86400000*n).toISOString().slice(0,10);
+const fmt = v => Number.isFinite(v)?v.toLocaleString('vi-VN',{maximumFractionDigits:2}):'—';
+const normalize = str => str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d').trim();
+const dark = () => document.documentElement.dataset.theme==='dark';
+function clock(){
+  const now=new Date();
+  $('clock').innerHTML=icon('clock')+vnTime(now)+' · '+now.toLocaleDateString('vi-VN',{timeZone:tz,day:'2-digit',month:'2-digit',year:'numeric'});
+}
+clock();
+setInterval(clock,20000);
+$('theme').innerHTML=icon(dark()?'sun':'moon');
+$('theme').onclick=()=>{
+  const theme=dark()?'light':'dark';
+  document.documentElement.dataset.theme=theme;
+  try{localStorage.setItem('flood-theme',theme)}catch{}
+  $('theme').innerHTML=icon(dark()?'sun':'moon');
+  window.dispatchEvent(new Event('palette'));
+};
+document.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{
+  const popup=$(el.dataset.open);
+  if(popup.id==='directory'){
+    $('filterPoints').value='';
+    renderDirectory();
+  }
+  popup.showModal();
+  popup.scrollTop=0;
+  if(popup.id==='directory')$('filterPoints').focus();
+});
+document.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{
+  const r=d.getBoundingClientRect();
+  if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
+});
+function updateNav(){
+  const season=$('season').getBoundingClientRect().top < innerHeight*.46;
+  $('seasonLink').classList.toggle('current',season);
+  $('overviewLink').classList.toggle('current',!season);
+}
+window.addEventListener('scroll',updateNav,{passive:true});
+if(!window.FLOOD){
+  $('source').textContent='Không mở được dữ liệu điểm. Hãy tải lại trang hoặc xem bản tin NCHMF.';
+  throw Error('Thiếu data/stations.js');
+}
+const {groups,basins,alarms}=window.FLOOD;
+const all=basins.flatMap(b=>b.gauges.map(g=>({b,g})));
+const match=(g,b,q)=>normalize(`${g.place} sông ${g.river} ${b.vi} ${g.alarm||''}`).includes(q);
+const shortName=b=>b.vi.replace('Sông ','').split(' (')[0];
+const labelRiver=g=>`Sông ${g.river}`;
+const defaultPoint=b=>b.id==='red'?b.gauges.find(g=>g.place==='Hà Nội'):b.gauges.find(g=>g.id===b.main)||b.gauges[0];
+let basin,gauge,mode='live',series=null,showTable=false,seq=0,aborter=null;
+const latest=new Map();
+for(const b of basins){
+  const grp=document.createElement('optgroup');
+  grp.label=b.vi;
+  for(const g of b.gauges)grp.append(new Option(g.place+' · '+labelRiver(g),g.id));
+  $('point').append(grp);
+}
+function renderRivers(){
+  const q=normalize($('search').value);
+  const el=$('rivers');
+  el.classList.toggle('results',!!q);
+  if(q){
+    el.innerHTML=all.filter(({g,b})=>match(g,b,q)).map(({g,b})=>
+      `<button data-id="${g.id}">${icon('pin')}<span>${g.place}<span class="match">${labelRiver(g)} · ${shortName(b)}</span></span></button>`).join('')||'<p>Không tìm thấy điểm phù hợp.</p>';
+    return;
+  }
+  el.innerHTML=groups.map(group=>`<div><h3>${group.vi}</h3>`+basins.filter(b=>b.group===group.id)
+    .map(b=>`<button data-basin="${b.id}" aria-pressed="${basin===b}" class="${basin===b?'active':''}" title="${b.vi} · ${b.gauges.length} điểm">${icon('river')}<span>${shortName(b)}</span><small>${b.gauges.length}</small></button>`).join('')+'</div>').join('');
+  if(matchMedia('(max-width:1040px)').matches){
+    const active=el.querySelector('.active');
+    if(active)el.scrollLeft=active.offsetLeft-el.offsetLeft-el.clientWidth/2+active.clientWidth/2;
+  }
+}
+$('search').oninput=renderRivers;
+$('search').onkeydown=e=>{
+  if(e.key==='Escape'){$('search').value='';renderRivers()}
+  if(e.key==='Enter')$('rivers').querySelector('button')?.click();
+};
+$('rivers').onclick=e=>{
+  const btn=e.target.closest('button');
+  if(!btn)return;
+  if(btn.dataset.id)return pickId(btn.dataset.id);
+  const b=basins.find(b=>b.id===btn.dataset.basin);
+  choose(b,defaultPoint(b),'basin');
+};
+function pickId(id){
+  const p=all.find(p=>p.g.id===id);
+  if(p)choose(p.b,p.g,'point');
+}
+$('point').onchange=e=>pickId(e.target.value);
+function renderDirectory(){
+  const q=normalize($('filterPoints').value);
+  $('allPoints').innerHTML=all.filter(({g,b})=>match(g,b,q)).map(({g,b})=>`<tr><td><button data-id="${g.id}">${g.place}</button></td><td>${g.river}</td><td>${shortName(b)}</td><td>${g.flood_hub?'Có':'—'}</td></tr>`).join('')||'<tr><td colspan="4">Không tìm thấy điểm phù hợp.</td></tr>';
+}
+$('filterPoints').oninput=renderDirectory;
+$('allPoints').onclick=e=>{
+  const id=e.target.closest('button')?.dataset.id;
+  if(id){$('directory').close();pickId(id);$('overview').scrollIntoView()}
+};
+function heatColor(v){
+  const shades=dark()?['#1c3343','#204652','#206068','#197579','#168981','#36afa2','#75decb']:['#f1f5f8','#dff3f0','#bde9e1','#8ad6c9','#49bdb0','#148c87','#05665f'];
+  return shades[v===0?0:v<=2?1:v<=5?2:v<=9?3:v<=14?4:v<=19?5:6];
+}
+function seasonTable(){
+  $('heat').innerHTML=`<thead><tr><th>Hệ thống sông</th>${Array.from({length:12},(_,i)=>`<th scope="col">T${i+1}</th>`).join('')}</tr></thead><tbody>`+
+    basins.map(b=>`<tr class="${b===basin?'active':''}"><th scope="row"><button data-basin="${b.id}">${shortName(b)}</button></th>${b.season.years.map((v,i)=>`<td style="background:${heatColor(v)};color:${dark()?(v>14?'#072625':'#f4fffe'):(v>14?'#fff':'#16394d')}" title="${b.vi}, tháng ${i+1} · ${v}/45 năm">${v}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  $('scale').innerHTML='0 '+[0,2,5,9,14,19,23].map(v=>`<span style="background:${heatColor(v)}"></span>`).join('')+' 23 năm';
+}
+window.addEventListener('palette',seasonTable);
+$('heat').onclick=e=>{
+  const id=e.target.closest('button')?.dataset.basin;
+  if(id){const b=basins.find(b=>b.id===id);choose(b,defaultPoint(b),'basin');$('overview').scrollIntoView()}
+};
+function details(){
+  const a=alarms[gauge.alarm];
+  $('alarm').innerHTML=a?a.slice(1).map((v,i)=>`<div style="--level:${['#e2aa29','#f0803c','#dd485a'][i]}"><span>Báo động ${['I','II','III'][i]}</span><strong>${fmt(v)}</strong></div>`).join(''):'<p>Chưa có ngưỡng mực nước cho điểm này.</p>';
+  $('alarmNote').textContent=a?`Trạm ${gauge.alarm} · QĐ 05/2020/QĐ-TTg. Không so trực tiếp với lưu lượng.`:'Không suy ra cấp báo động từ lưu lượng mô hình.';
+  const s=basin.season;
+  const peak=Math.max(...s.years);
+  const peakMonth=s.years.indexOf(peak)+1;
+  $('basinSummary').innerHTML=`<h3>${basin.vi}</h3>
+    <p>${groups.find(x=>x.id===basin.group).vi} · ${basin.gauges.length} điểm mô hình</p>
+    <dl><div><dt>Điểm có trên Flood Hub</dt><dd>${basin.gauges.filter(g=>g.flood_hub).length}/${basin.gauges.length}</dd></div>
+    <div><dt>Điểm có ngưỡng mực nước</dt><dd>${basin.gauges.filter(g=>g.alarm).length}/${basin.gauges.length}</dd></div>
+    <div><dt>Tháng có nhiều đỉnh lũ nhất</dt><dd>T${peakMonth} · ${peak}/45 năm</dd></div></dl>
+    <p class="note"><strong>Lưu ý khi đọc mô hình</strong>${basin.id==="mekong"?"Tại Tân Châu, lưu lượng mô hình đại diện cho toàn dòng Mê Kông. Sự phân dòng giữa sông Tiền và sông Hậu cùng tác động của thủy triều có thể làm thay đổi giá trị thực tế.":"Lưu lượng trung bình ngày có thể bỏ sót đỉnh lũ ngắn. Mô hình chưa thể hiện đầy đủ hoạt động điều tiết hồ, ảnh hưởng thủy triều và ngập cục bộ."}</p>`;
+}
+function choose(b,g,focus){
+  const changed=basin!==b;
+  basin=b;gauge=g;
+  $('search').value='';
+  $('station').textContent=g.place;
+  $('coordinates').textContent=`${labelRiver(g)} · ${g.lat.toFixed(4)}°B, ${g.lon.toFixed(4)}°Đ`;
+  $('point').value=g.id;
+  if(b.history && changed){
+    $('issue').replaceChildren(...b.history.issues.map(i=>new Option(dateLabel(i.issued),i.issued)));
+    $('issue').value=b.history.default_issue;
+    $('event').textContent=b.event||'Dữ liệu trên máy';
+  }
+  renderRivers();seasonTable();details();
+  window.dispatchEvent(new CustomEvent('station',{detail:{focus}}));
+  if(mode==='live')liveForecast();
+  else historyForecast();
+}
+
+
+function setMode(next){
+  mode=next;
+  $('live').setAttribute('aria-pressed',next==='live');
+  $('sample').setAttribute('aria-pressed',next==='history');
+  $('issueRow').hidden=next==='live'||!basin.history;
+  $('chartArea').classList.remove('compact');
+  $('importPanel').hidden=next==='live'||!!basin.history;
+  $('refresh').hidden=next!=='live';
+  $('offline').hidden=true;
+  $('tip').hidden=true;
+  if(aborter){aborter.abort();aborter=null}
+  return ++seq;
+}
+function historyForecast(message){
+  setMode('history');
+  if(message&&!basin.history){
+    setMode('live');
+    clearReport('GloFAS · Open-Meteo · Chưa có dữ liệu hợp lệ');
+    placeholder(message,'Thử tải lại',()=>liveForecast(true));
+    return;
+  }
+  if(message){
+    $('offline').hidden=false;
+    $('offline').textContent=message+' Đang xem lịch sử. Chọn “Dự báo 7 ngày” để thử lại.';
+  }
+  const s=basin.history;
+  if(!s){
+    clearReport('Tệp lịch sử không được gửi lên máy chủ.');
+    placeholder('Chưa chọn tệp lịch sử của '+basin.vi+'.','Xem dự báo 7 ngày',()=>liveForecast());
+    return;
+  }
+  const i=s.issues.find(entry=>entry.issued===$('issue').value);
+  const ys=i?.flow[gauge.id];
+  if(!ys||!ys.some(Number.isFinite))return clearReport('Chưa có chuỗi lịch sử ở kỳ này.');
+  display({xs:s.lead_days.map(day=>plusDays(i.issued,day)),ys,issued:i.issued,
+    source:`Dự báo lại của Google · Kỳ ${dateLabel(i.issued)} · Dữ liệu lịch sử`});
+}
+function placeholder(text,action,fn){
+  $('chartArea').classList.add('compact');
+  $('chart').hidden=false;
+  $('gridData').hidden=true;
+  $('chart').innerHTML='<div class="no-data">'+text+'<button>'+action+'</button></div>';
+  $('chart').querySelector('button').onclick=fn;
+}
+$('getFile').onclick=()=>$('historyFile').click();
+$('historyFile').onchange=async event=>{
+  const file=event.target.files[0];
+  event.target.value='';
+  if(!file)return;
+  $('importText').textContent='Đang đọc tệp trên máy…';
+  try{
+    const imported=await readArchive(file,basins);
+    for(const b of basins){
+      if(imported.has(b.id)){
+        b.history=imported.get(b.id);
+        b.event='Lịch sử · '+b.history.default_issue.slice(0,4);
+      }
+    }
+    $('importText').textContent='Đã đọc '+imported.size+' hệ thống. Nếu thiếu lưu vực, hãy chọn lại gói đầy đủ.';
+    if(mode==='history'&&basin.history){
+      const b=basin;
+      basin=null;
+      choose(b,gauge,'keep');
+    }
+  }catch{
+    $('importText').textContent='Không đọc được dữ liệu. Hãy chọn đúng bộ vietnam_floodcaster_data.zip có tệp sample.json.';
+  }
+};
+function clearReport(message){
+  series=null;
+  $('chart').hidden=false; $('gridData').hidden=true;
+  $('stats').innerHTML='';
+  $('chart').replaceChildren();
+  $('gridData').replaceChildren();
+  $('source').textContent=message;
+  $('csv').disabled=$('tableToggle').disabled=true;
+  $('tip').hidden=true;
+}
+const dateICT = () => new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+async function liveForecast(force=false){
+  const request=setMode('live');
+  const g=gauge;
+  const cached=latest.get(g.id);
+  if(!force&&cached&&Date.now()-cached.at<900000&&cached.xs[0]===dateICT())return display(cached);
+  clearReport('Đang tải dự báo GloFAS…');
+  $('chart').innerHTML='<span class="loading">Đang tải lưu lượng…</span>';
+  const ctrl=new AbortController();
+  aborter=ctrl;
+  const timer=setTimeout(()=>ctrl.abort(),9000);
+  try{
+    const query=new URLSearchParams({latitude:g.lat,longitude:g.lon,daily:'river_discharge',forecast_days:7,timezone:tz});
+    const response=await fetch('https://flood-api.open-meteo.com/v1/flood?'+query,{signal:ctrl.signal});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const d=await response.json();
+    if(request!==seq)return;
+    const xs=d.daily?.time,ys=d.daily?.river_discharge;
+    if(!Array.isArray(xs)||xs.length!==7||!Array.isArray(ys)||ys.length!==7||
+      !ys.some(Number.isFinite)||ys.some(y=>y!==null&&(!Number.isFinite(y)||y<0))||
+      xs.some((x,i)=>x!==plusDays(dateICT(),i))||d.daily_units?.river_discharge!=='m³/s'){
+      return historyForecast('GloFAS chưa có chuỗi hợp lệ cho 7 ngày tới.');
+    }
+    const obj={xs,ys,at:Date.now(),source:`GloFAS · Open-Meteo · Truy xuất ${vnTime(new Date())} ICT, ${dateLabel(xs[0])}`};
+    latest.set(g.id,obj);
+    display(obj);
+  }catch(err){
+    if(request!==seq)return;
+    historyForecast(err.name==='AbortError'?'GloFAS phản hồi chậm.':'Chưa kết nối được GloFAS.');
+  }finally{
+    clearTimeout(timer);
+    if(aborter===ctrl)aborter=null;
+  }
+}
+$('live').onclick=()=>liveForecast();
+$('refresh').onclick=()=>liveForecast(true);
+$('sample').onclick=$('issue').onchange=()=>historyForecast();
+function display(data){
+  series=data;
+  $('chart').hidden=showTable; $('gridData').hidden=!showTable;
+  const {xs,ys}=data,known=ys.filter(Number.isFinite);
+  const peak=ys.indexOf(Math.max(...known)),low=ys.indexOf(Math.min(...known));
+  const positions=[0,peak,low];
+  $('stats').innerHTML=positions.map((at,i)=>`<div><span>${[mode==='live'?'Hôm nay':'Ngày đầu',icon('peak')+'Cao nhất',icon('low')+'Thấp nhất'][i]}</span><strong>${fmt(ys[at])}</strong><small>${dateLabel(xs[at])}</small></div>`).join('');
+  $('source').textContent=data.source+(known.length<ys.length?` · Thiếu ${ys.length-known.length} ngày`:'');
+  $('csv').disabled=$('tableToggle').disabled=false;
+  $('gridData').innerHTML=`<table><thead><tr><th>Ngày</th><th>Lưu lượng (m³/s)</th></tr></thead><tbody>${xs.map((day,i)=>`<tr><td>${dateLabel(day)}</td><td>${fmt(ys[i])}</td></tr>`).join('')}</tbody></table>`;
+  $('gridData').scrollTop=0;
+  plot();
+}
+$('tableToggle').onclick=()=>{
+  showTable=!showTable;
+  $('tableToggle').innerHTML=icon(showTable?'activity':'table');
+  $('tableToggle').title=showTable?'Xem biểu đồ':'Xem bảng số liệu';
+  $('tableToggle').setAttribute('aria-label',$('tableToggle').title);
+  $('chart').hidden=showTable;
+  $('gridData').hidden=!showTable;
+  $('tip').hidden=true;
+  plot();
+};
+$('csv').onclick=()=>{
+  if(!series)return;
+  const {xs,ys,issued}=series;
+  const file=['Điểm mô hình;Sông;Hệ thống;Vĩ độ;Kinh độ;Loại;Nguồn;Kỳ phát hành;Ngày;Lưu lượng (m³/s)'];
+  xs.forEach((day,i)=>file.push([gauge.place,gauge.river,basin.vi,gauge.lat,gauge.lon,issued?'Lịch sử':'Dự báo',issued?'Google reforecast':'GloFAS / Open-Meteo',issued||'',day,ys[i]??''].join(';')));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+file.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=`${basin.id}-${normalize(gauge.place).replace(/[^a-z0-9]+/g,'-')}-${mode}-${xs[0]}.csv`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
+function niceStep(range){
+  const step=10**Math.floor(Math.log10(range));
+  return [1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*step>=range)*step;
+}
+function plot(){
+  if(!series||showTable)return;
+  const chart=$('chart');
+  const w=chart.clientWidth,h=chart.clientHeight;
+  if(w<100||h<70)return;
+  const {xs,ys}=series;
+  const values=ys.filter(Number.isFinite);
+  const min=Math.min(...values),max=Math.max(...values);
+  const pad=Math.max((max-min)*.1,max*.015,.01);
+  const lo=Math.max(0,min-pad),hi=max+pad;
+  const step=niceStep((hi-lo)/4);
+  const y0=Math.floor(lo/step)*step;
+  const ticks=Math.ceil((hi-y0)/step);
+  const y1=y0+step*ticks;
+  const axisFormat=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:step<.01?4:step<1?3:2});
+  const left=Math.max(30,axisFormat(y1).length*7+10),right=w-19,top=12,bottom=h-26;
+  const dx=(right-left)/(xs.length-1);
+  const X=i=>left+i*dx,Y=v=>bottom-(v-y0)/(y1-y0)*(bottom-top);
+  let svg=`<svg width="${w}" height="${h}" role="img" aria-label="Lưu lượng tại ${gauge.place} từ ${dateLabel(xs[0])} đến ${dateLabel(xs.at(-1))}. Xem bảng số liệu để đọc từng ngày.">
+  <defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0bb1a2" stop-opacity=".33"/><stop offset="1" stop-color="#0bb1a2" stop-opacity=".02"/></linearGradient></defs>`;
+  for(let i=0;i<=ticks;i++){
+    const v=y0+i*step,y=Y(v);
+    svg+=`<path d="M${left} ${y}H${right}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="${left-8}" y="${y+4}" text-anchor="end">${axisFormat(v)}</text>`;
+  }
+  const stride=Math.max(1,Math.ceil(36/dx));
+  let line='',start=0;
+  xs.forEach((day,i)=>{
+    if(i===xs.length-1||i%stride===0&&i<=xs.length-1-stride)
+      svg+=`<text x="${X(i)}" y="${h-5}" text-anchor="middle">${shortDate(day)}</text>`;
+    if(!Number.isFinite(ys[i]))return;
+    if(!line)start=i;
+    line+=(line?'L':'M')+X(i)+' '+Y(ys[i]);
+    if(!Number.isFinite(ys[i+1])){
+      svg+=`<path d="${line}V${bottom}H${X(start)}Z" fill="url(#wash)"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>`;
+      line='';
+    }
+  });
+  svg+='<path id="guide" stroke="currentColor" stroke-dasharray="3 3" opacity=".6"/>';
+  ys.forEach((v,i)=>{
+    if(!Number.isFinite(v))return;
+    if(i===ys.indexOf(max))svg+=`<circle cx="${X(i)}" cy="${Y(v)}" r="8" fill="currentColor" opacity=".16"/>`;
+    svg+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===ys.indexOf(max)?4:3.4}" stroke="${i===ys.indexOf(max)?'var(--card)':'currentColor'}" stroke-width="2" fill="${i===ys.indexOf(max)?'currentColor':'var(--card)'}"/>`;
+  });
+  chart.innerHTML=svg+'</svg>';
+  const tip=$('tip');
+  tip.hidden=true;
+  const inspect=event=>{
+    if(series?.xs!==xs||!$('guide'))return;
+    const x=event.clientX-chart.getBoundingClientRect().left;
+    const i=Math.max(0,Math.min(xs.length-1,Math.round((x-left)/dx)));
+    $('guide').setAttribute('d',`M${X(i)} ${top}V${bottom}`);
+    tip.textContent=shortDate(xs[i])+' · '+(ys[i]==null?'Thiếu dữ liệu':fmt(ys[i])+' m³/s');
+    tip.hidden=false;
+    tip.style.left=Math.min(w-tip.offsetWidth,Math.max(0,X(i)-tip.offsetWidth/2))+'px';
+    const y=ys[i]==null?top:Y(ys[i]);
+    tip.style.top=(y>45?y-40:y+10)+'px';
+  };
+  chart.onpointermove=chart.onpointerdown=inspect;
+  chart.onpointerleave=()=>{tip.hidden=true;$('guide')?.removeAttribute('d')};
+}
+new ResizeObserver(plot).observe($('chartArea'));
+choose(basins[0],defaultPoint(basins[0]),'home');
+window.addEventListener('load',()=>{
+  if(!$('mapMessage'))return;
+  $('mapMessage').textContent='Không mở được bản đồ. Bạn vẫn có thể chọn điểm trong danh mục và xem biểu đồ.';
+  $('locate').disabled=true;
+  document.querySelectorAll('.map-card button,.map-card input').forEach(b=>b.disabled=true);
+});
+

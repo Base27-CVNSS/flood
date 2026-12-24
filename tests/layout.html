@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm thử hiển thị Floodcaster</title>
+<style>
+  body{margin:0;background:#cbd5df;font:14px system-ui}
+  iframe{border:0;transform-origin:top left}
+  nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:6px}
+  button{font:14px system-ui;padding:5px;cursor:pointer}
+</style>
+<nav><output aria-live="polite">Kiểm tra kích thước hiển thị</output></nav>
+<iframe title="Dự báo lũ" src="../" width="1440" height="920"></iframe>
+<script>
+const f=document.querySelector('iframe');
+function check(){
+  const doc=f.contentDocument;
+  const actual=doc.documentElement.scrollWidth;
+  const points=doc.querySelectorAll('path.station-marker').length;
+  const rows=doc.querySelectorAll('#heat tbody tr').length;
+  document.querySelector('output').textContent=f.width+' px · '+(actual>Number(f.width)?'Tràn ngang '+actual+' px':'Vừa khung')+' · '+points+' điểm · '+rows+' hàng mùa lũ';
+}
+function size(x,y){
+  f.width=x;f.height=y;
+  f.style.transform='scale('+Math.min(innerWidth/x,(innerHeight-60)/y,1)+')';
+  requestAnimationFrame(()=>requestAnimationFrame(check));
+}
+for(const [x,y] of [[1440,920],[1280,800],[1920,1080],[1024,768],[390,844],[320,740]]){
+  const btn=document.createElement('button');btn.textContent=x+'×'+y;
+  btn.onclick=()=>size(x,y);document.querySelector('nav').append(btn);
+}
+f.onload=()=>size(1440,920);
+</script>
+</html>
