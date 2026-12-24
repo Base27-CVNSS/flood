@@ -308,3 +308,10 @@ dialog td button{color:var(--teal);font-weight:600}
   .chart-head h3{font-size:13px}
 }
 @media(max-width:360px){.chart-head h3{font-size:12px}.small-actions .square{width:27px}}
+@media(max-width:480px){
+ #layers span{display:none}
+ #layers{height:36px;padding:0 10px;gap:4px}
+ #map .label-text.country{font-size:10px;letter-spacing:1px}
+ #map .label-text.city{font-size:10px}
+ .map-card.expanded .map-bar #layers span{display:inline}
+}

@@ -8,14 +8,14 @@
   <meta name="description" content="Tra cứu 45 điểm mô hình trên 9 hệ thống sông, dự báo lưu lượng 7 ngày và phân bố đỉnh lũ giai đoạn 1981–2025. Dữ liệu phục vụ nghiên cứu.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="assets/leaflet.css">
-  <link rel="stylesheet" href="dashboard.css?v=6">
+  <link rel="stylesheet" href="dashboard.css?v=7">
   <script>try { document.documentElement.dataset.theme=localStorage.getItem('flood-theme')||'light' } catch {}</script>
-  <script defer src="data/stations.js?v=6"></script>
-  <script defer src="history.js?v=6"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="data/stations.js?v=7"></script>
+  <script defer src="history.js?v=7"></script>
+  <script defer src="app.js?v=7"></script>
   <script defer src="assets/leaflet.js"></script>
-  <script defer src="data/atlas.js?v=6"></script>
-  <script defer src="map.js?v=6"></script>
+  <script defer src="data/atlas.js?v=7"></script>
+  <script defer src="map.js?v=7"></script>
 </head>
 <body id="overview">
 <a class="skip" href="#report">Đến biểu đồ lưu lượng</a>
@@ -56,7 +56,7 @@
     <section class="card map-card" id="mapCard" aria-label="Bản đồ hệ thống sông">
       <div id="map" aria-label="Bản đồ các điểm mô hình lưu lượng"><p id="mapMessage" role="status">Đang mở bản đồ…</p></div>
       <div class="map-bar">
-        <button id="layers" class="float" aria-expanded="false" aria-controls="layerPanel"><i data-icon="layers"></i>Lớp bản đồ<i data-icon="down"></i></button>
+        <button id="layers" class="float" aria-label="Lớp bản đồ" title="Lớp bản đồ" aria-expanded="false" aria-controls="layerPanel"><i data-icon="layers"></i><span>Lớp bản đồ</span><i data-icon="down"></i></button>
         <button id="expand" class="float square" title="Mở rộng bản đồ" aria-label="Mở rộng bản đồ"><i data-icon="expand"></i></button>
       </div>
       <div id="layerPanel" class="float" hidden>

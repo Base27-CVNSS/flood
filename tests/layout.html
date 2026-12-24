@@ -10,7 +10,7 @@
   button{font:14px system-ui;padding:5px;cursor:pointer}
 </style>
 <nav><output aria-live="polite">Kiểm tra kích thước hiển thị</output></nav>
-<iframe title="Dự báo lũ" src="../" width="1440" height="920"></iframe>
+<iframe title="Dự báo lũ" src="../?v=7" width="1440" height="920"></iframe>
 <script>
 const f=document.querySelector('iframe');
 function check(){
@@ -18,7 +18,8 @@ function check(){
   const actual=doc.documentElement.scrollWidth;
   const points=doc.querySelectorAll('path.station-marker').length;
   const rows=doc.querySelectorAll('#heat tbody tr').length;
-  document.querySelector('output').textContent=f.width+' px · '+(actual>Number(f.width)?'Tràn ngang '+actual+' px':'Vừa khung')+' · '+points+' điểm · '+rows+' hàng mùa lũ';
+  const version=doc.querySelector('#legendToggle')?' · Chú giải mới':' · Chờ bản mới';
+  document.querySelector('output').textContent=f.width+' px · '+(actual>Number(f.width)?'Tràn ngang '+actual+' px':'Vừa khung')+' · '+points+' điểm · '+rows+' hàng mùa lũ'+version;
 }
 function size(x,y){
   f.width=x;f.height=y;
@@ -29,6 +30,6 @@ for(const [x,y] of [[1440,920],[1280,800],[1920,1080],[1024,768],[390,844],[320,
   const btn=document.createElement('button');btn.textContent=x+'×'+y;
   btn.onclick=()=>size(x,y);document.querySelector('nav').append(btn);
 }
-f.onload=()=>size(1440,920);
+f.onload=()=>size(Number(f.width),Number(f.height));
 </script>
 </html>
