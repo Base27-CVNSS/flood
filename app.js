@@ -2,6 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const paths = {
+  radio:'M12 10a2 2 0 1 1 0 4 2 2 0 1 1 0-4M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
   folder:'M3 5h7l2 3h9v12H3zM3 11h18',
   map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16m6-14v16',
   calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M7 14h2m4 0h3M7 17h2',
@@ -70,9 +71,12 @@ document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{
   if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
 });
 function updateNav(){
-  const season=$('season').getBoundingClientRect().top < innerHeight*.46;
+  const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+  const mrc=$('mrc').getBoundingClientRect().top < innerHeight*.46||atEnd;
+  const season=!mrc&&$('season').getBoundingClientRect().top < innerHeight*.46;
+  $('mrcLink').classList.toggle('current',mrc);
   $('seasonLink').classList.toggle('current',season);
-  $('overviewLink').classList.toggle('current',!season);
+  $('overviewLink').classList.toggle('current',!season&&!mrc);
 }
 window.addEventListener('scroll',updateNav,{passive:true});
 if(!window.FLOOD){

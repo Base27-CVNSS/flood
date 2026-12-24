@@ -1,0 +1,85 @@
+/* MRC observations stay separate from the GloFAS point and alarm panel. */
+#mrcJump{font-size:12px;color:var(--teal);font-weight:600;margin-top:10px;width:fit-content}
+#mrc{grid-column:1/-1;min-width:0;margin-top:8px}
+.mrc-heading{gap:14px;flex-wrap:wrap;margin:0 0 14px}
+.mrc-heading h2{font-size:clamp(19px,1.45vw,24px);letter-spacing:-.7px}
+.mrc-heading h2 svg{color:var(--teal);width:24px;height:24px}
+#mrc a{font-size:12px;display:inline-flex;gap:2px;color:var(--teal);font-weight:600}
+#mrc a:hover{text-decoration:underline}
+#mrc a svg{width:16px;height:16px}
+.mrc-heading a{margin-top:6px}
+.mrc-tools{gap:16px;text-align:right;font-size:12px}
+.mrc-tools p{font-size:11px}
+#mrcRefresh{padding:10px 14px;border-radius:9px;background:var(--card);font-size:13px;white-space:nowrap}
+#mrcRefresh svg{width:16px}
+.mrc-layout{display:grid;grid-template-columns:clamp(290px,24%,370px) minmax(0,1fr);gap:var(--gap)}
+.mrc-side,.mrc-detail{display:flex;flex-direction:column;gap:12px;padding:var(--pad)}
+.mrc-side .search{margin:0}
+#mrcCountry{padding:6px 8px;background:var(--soft);border:1px solid var(--line);border-radius:7px;color:var(--ink);font-size:13px}
+#mrcMap{height:222px;background:var(--water);border-radius:10px;isolation:isolate;z-index:0;border:1px solid var(--line)}
+#mrcMap .base-land{fill:var(--land);stroke:var(--boundary)}
+#mrcMap .base-vn{fill:var(--vietnam);stroke:var(--boundary)}
+#mrcMap .river-line{stroke:var(--river)}
+#mrcMap .leaflet-control-zoom{border:1px solid var(--line)}
+#mrcMap .leaflet-control a{background:var(--card);color:var(--ink);font-size:20px;display:block}
+.mrc-caption{font-size:12px;color:var(--muted)}
+#mrcList{position:relative;overflow:auto;height:300px;flex:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#mrcList button{padding:9px 10px;justify-content:space-between;border-radius:9px;width:100%;text-align:left;font-size:13px}
+#mrcList button:hover{background:var(--soft)}
+#mrcList button[aria-pressed=true]{background:var(--tint);color:var(--teal)}
+#mrcList small,#mrcList button span:last-child{display:block;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#mrcList button span:last-child{white-space:nowrap}
+#mrcList button span.mrc-flag{color:var(--warn)}
+.mrc-id h3{font-size:21px;letter-spacing:-.65px}
+.mrc-id p,.mrc-legend,.mrc-credit,#mrcStamp{margin-top:3px;font-size:12px;line-height:1.6}
+#mrcOpen{white-space:nowrap;border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+#mrcWarning{font-size:12px;line-height:1.6;color:var(--warn);background:var(--pale);border-radius:8px;padding:10px 13px;overflow-wrap:anywhere}
+.mrc-cards{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.mrc-cards>div{display:flex;flex-direction:column;background:var(--soft);border-radius:10px;padding:12px}
+.mrc-cards>div:first-child{background:var(--tint);color:var(--teal)}
+.mrc-cards span,.mrc-cards small{color:var(--muted);font-size:12px;font-weight:400;letter-spacing:0}
+.mrc-cards strong{font-size:clamp(18px,1.65vw,26px);letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+#mrcStamp{margin-top:8px}
+.mrc-sub{border-top:1px solid var(--line);padding-top:12px}
+.mrc-viewport{position:relative;background:white;border-radius:9px;border:1px solid var(--line);height:clamp(490px,59vh,740px);overflow:auto;flex:auto;color-scheme:light}
+.mrc-viewport iframe{display:block;width:100%;height:100%;border:none}
+.mrc-credit{padding:10px 3px 0}
+@media(max-width:1080px){
+  .top{gap:2vw}
+  .mrc-cards>div{padding:9px}
+}
+@media(max-width:940px){
+  nav{gap:13px}
+  .nav-detail{display:none}
+  .mrc-layout{grid-template-columns:minmax(0,1fr)}
+  .mrc-side{display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
+  #mrcMap{grid-column:1;grid-row:1/5;height:280px}
+  #mrcList{height:140px}
+}
+@media(max-width:760px){
+  .top{gap:0}
+  nav{gap:2px;justify-content:space-between}
+  .mrc-tools{text-align:left;width:100%;gap:6px}
+  .mrc-heading{gap:9px}
+  .mrc-detail{gap:10px}
+  .mrc-cards{gap:5px}
+  .mrc-cards small{font-size:11px}
+}
+@media(max-width:580px){
+  .mrc-side{display:flex;gap:10px}
+  #mrcMap{height:162px}
+  #mrcList{height:130px}
+  #mrcList button{padding:6px 9px}
+  .mrc-cards{grid-template-columns:1fr 1fr}
+  .mrc-cards>div{padding:8px 10px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+  .mrc-cards span{font-size:11px}
+  .mrc-cards>div:first-child{grid-column:1/-1}
+  .mrc-cards>div:first-child strong{font-size:22px}
+  .mrc-cards strong{font-size:15px}
+  .mrc-id{flex-wrap:wrap}
+  .mrc-id>div{flex:1;min-width:130px}
+  #mrcOpen{padding:7px 5px}
+  .mrc-legend,.mrc-credit,.mrc-id p,#mrcStamp{font-size:11px}
+  #mrcRefresh{padding:8px}
+}
+@media(max-width:420px){nav svg.icon{display:none}}

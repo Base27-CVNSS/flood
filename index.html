@@ -4,18 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#10283d">
-  <title>Floodcaster Việt Nam | Bản đồ và dự báo lưu lượng sông</title>
-  <meta name="description" content="Tra cứu 45 điểm mô hình trên 9 hệ thống sông, dự báo lưu lượng 7 ngày và phân bố đỉnh lũ giai đoạn 1981–2025. Dữ liệu phục vụ nghiên cứu.">
+  <title>Floodcaster Việt Nam | Dự báo lưu lượng và quan trắc Mê Công</title>
+  <meta name="description" content="Tra cứu trạm quan trắc MRC, dự báo lưu lượng 7 ngày trên 9 hệ thống sông và phân bố đỉnh lũ giai đoạn 1981–2025. Dữ liệu phục vụ nghiên cứu.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="assets/leaflet.css">
-  <link rel="stylesheet" href="dashboard.css?v=7">
+  <link rel="stylesheet" href="dashboard.css?v=8">
+  <link rel="stylesheet" href="mrc.css?v=8">
   <script>try { document.documentElement.dataset.theme=localStorage.getItem('flood-theme')||'light' } catch {}</script>
-  <script defer src="data/stations.js?v=7"></script>
-  <script defer src="history.js?v=7"></script>
-  <script defer src="app.js?v=7"></script>
+  <script defer src="data/stations.js?v=8"></script>
+  <script defer src="history.js?v=8"></script>
+  <script defer src="app.js?v=8"></script>
   <script defer src="assets/leaflet.js"></script>
-  <script defer src="data/atlas.js?v=7"></script>
-  <script defer src="map.js?v=7"></script>
+  <script defer src="data/atlas.js?v=8"></script>
+  <script defer src="map.js?v=8"></script>
+  <script defer src="data/mrc.js?v=8"></script>
+  <script defer src="mrc.js?v=8"></script>
 </head>
 <body id="overview">
 <a class="skip" href="#report">Đến biểu đồ lưu lượng</a>
@@ -24,8 +27,9 @@
     <a class="brand" href="#overview"><img src="assets/mark.svg" width="38" height="38" alt="">Floodcaster<span>Việt Nam</span></a>
     <nav aria-label="Điều hướng">
       <a href="#overview" class="current" id="overviewLink"><i data-icon="map"></i>Tổng quan</a>
+      <a href="#mrc" id="mrcLink"><i data-icon="radio"></i>Trạm MRC</a>
       <a href="#season" id="seasonLink"><i data-icon="calendar"></i>Mùa lũ</a>
-      <button data-open="directory"><i data-icon="list"></i>Danh mục điểm</button>
+      <button data-open="directory" aria-label="Danh mục điểm"><i data-icon="list"></i><span>Danh mục<span class="nav-detail"> điểm</span></span></button>
     </nav>
     <div class="tools">
       <time id="clock" aria-label="Giờ Việt Nam"></time>
@@ -128,6 +132,7 @@
         <div class="row"><h3>Mực nước báo động <span>(m)</span></h3><button data-open="help" title="Cách đọc ngưỡng báo động" aria-label="Cách đọc ngưỡng báo động"><i data-icon="info"></i></button></div>
         <div id="alarm"></div>
         <p id="alarmNote"></p>
+        <a href="#mrc" id="mrcJump" hidden></a>
       </div>
     </section>
     <section class="card season" id="season">
@@ -143,6 +148,45 @@
       <div class="row section-head"><h2><i data-icon="waves"></i>Thông tin lưu vực</h2><button data-open="help" aria-label="Xem nguồn dữ liệu" title="Nguồn dữ liệu"><i data-icon="info"></i></button></div>
       <div id="basinSummary"></div>
     </section>
+    <section id="mrc" aria-labelledby="mrcTitle">
+      <div class="row mrc-heading">
+        <div>
+          <h2 id="mrcTitle"><i data-icon="radio"></i>Quan trắc sông Mê Công</h2>
+          <a href="https://portal.mrcmekong.org/monitoring/river-monitoring-telemetry" target="_blank" rel="noopener">Ủy hội sông Mê Công quốc tế (MRC) <i data-icon="out"></i></a>
+        </div>
+        <div class="row mrc-tools">
+          <div><span id="mrcStatus" role="status">Mở mục này để tải dữ liệu MRC</span><p>Tự làm mới mỗi 15 phút khi đang xem</p></div>
+          <button class="border" id="mrcRefresh"><i data-icon="refresh"></i>Làm mới</button>
+        </div>
+      </div>
+      <div class="mrc-layout">
+        <div class="card mrc-side">
+          <div class="row">
+            <h3>Mạng lưới trạm</h3>
+            <select id="mrcCountry" aria-label="Quốc gia có trạm MRC"></select>
+          </div>
+          <label class="search"><i data-icon="search"></i><input type="search" id="mrcSearch" placeholder="Tên trạm, mã hoặc sông…" aria-label="Tìm trạm MRC" autocomplete="off"></label>
+          <div id="mrcMap" aria-label="Vị trí các trạm MRC"></div>
+          <div class="row mrc-caption"><span id="mrcCount"></span><a href="https://monitoring.mrcmekong.org/" target="_blank" rel="noopener">Bản đồ MRC <i data-icon="out"></i></a></div>
+          <div id="mrcList" aria-label="Danh sách trạm"></div>
+        </div>
+        <article class="card mrc-detail" id="mrcDetail">
+          <div class="row mrc-id">
+            <div><h3 id="mrcName"></h3><p id="mrcMeta"></p></div>
+            <a id="mrcOpen" target="_blank" rel="noopener">Mở tại MRC <i data-icon="out"></i></a>
+          </div>
+          <div id="mrcWarning" role="status" hidden></div>
+          <div id="mrcReadings" hidden>
+            <div class="mrc-cards" id="mrcStats"></div>
+            <p id="mrcStamp"></p>
+          </div>
+          <div class="row mrc-sub"><h3>Số liệu và biểu đồ gốc</h3><span class="period">MRC · EN</span></div>
+          <div class="mrc-viewport" id="mrcFrame"></div>
+          <p class="mrc-legend">Latest water level là mực nước (m). Rainfall là lượng mưa (mm). Xem Date và Time để biết thời điểm đo. Nếu khung bị trống, chọn “Mở tại MRC”.</p>
+        </article>
+      </div>
+      <p class="mrc-credit">Nguồn quan trắc tại trạm · MRC Near Real-time Hydrometeorological Monitoring. Mực nước tính theo mốc riêng từng trạm. Không so trực tiếp với lưu lượng dự báo (m³/s) hoặc dùng để kết luận cấp báo động tại Việt Nam.</p>
+    </section>
   </div>
 </main>
 <footer class="wrap row"><span>Vietnam Floodcaster · Base27-CVNSS</span><div><button data-open="help">Nguồn và phương pháp</button><a href="https://github.com/Base27-CVNSS/flood" target="_blank" rel="noopener">GitHub <i data-icon="out"></i></a></div></footer>
@@ -157,6 +201,8 @@
     <p>WebGIS phục vụ nghiên cứu. Để theo dõi cảnh báo chính thức, hãy xem <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener">Trung tâm Dự báo khí tượng thủy văn quốc gia</a> và thông báo của chính quyền địa phương.</p>
     <h3>Dự báo 7 ngày</h3>
     <p><a href="https://open-meteo.com/en/docs/flood-api">Open-Meteo / Copernicus GloFAS</a> cung cấp lưu lượng trung bình ngày theo ô lưới mô hình. Tọa độ điểm tra cứu được ghép với ô lưới GloFAS gần nhất, độ phân giải khoảng 5 km. Ô lưới có thể thuộc một nhánh sông khác. Chưa xác minh sự tương ứng với trạm. Ngày mô hình theo UTC, thời điểm truy xuất theo giờ Việt Nam. Bấm vào tọa độ ô để xem phản hồi gốc của API. Ngày thiếu dữ liệu được bỏ trống, không tính vào cực trị.</p>
+    <h3>Quan trắc Mê Công</h3>
+    <p><a href="https://portal.mrcmekong.org/monitoring/river-monitoring-telemetry">MRC River Monitoring – Telemetry</a> cung cấp mực nước và mưa tại trạm. Khi mở mục Trạm MRC, trang yêu cầu số liệu mới và tải biểu đồ từ hệ thống MRC. Thời điểm lấy dữ liệu có thể muộn hơn giờ đo. Một số trạm thiếu cảm biến hoặc gián đoạn truyền tin. Dấu gạch ngang biểu thị thiếu dữ liệu. Trạm và điểm mô hình cùng địa danh có thể khác tọa độ.</p>
     <h3>Sự kiện lịch sử và mùa lũ</h3>
     <p>Bộ dữ liệu đã có sẵn trong mục Lịch sử. Để thử bộ khác cùng định dạng, chọn biểu tượng thư mục. Tệp riêng chỉ được đọc trong bộ nhớ của thẻ trình duyệt đến khi tải lại trang. Chuỗi dự báo lại của Google Flood Forecasting trong bộ <a href="https://vietnam-floodcaster.vercel.app/">Vietnam Floodcaster</a> (distributed_model_2026_11) gồm ngày phát hành và 10 ngày kế tiếp. Mỗi kỳ là một lần chạy mô hình. Đây không phải số đo tại trạm hoặc dự báo hiện tại.</p>
     <p>Mỗi năm từ 1981 đến 2025 đóng góp một đỉnh lưu lượng vào bảng tháng của từng hệ thống. Màu đậm biểu thị nhiều năm hơn. Ký hiệu Flood Hub theo danh mục đi kèm. Màu điểm và lưu vực không thể hiện mức nguy hiểm.</p>
