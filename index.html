@@ -8,14 +8,14 @@
   <meta name="description" content="Tra cứu 45 điểm mô hình trên 9 hệ thống sông, dự báo lưu lượng 7 ngày và phân bố đỉnh lũ giai đoạn 1981–2025. Dữ liệu phục vụ nghiên cứu.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="assets/leaflet.css">
-  <link rel="stylesheet" href="dashboard.css?v=5">
+  <link rel="stylesheet" href="dashboard.css?v=6">
   <script>try { document.documentElement.dataset.theme=localStorage.getItem('flood-theme')||'light' } catch {}</script>
-  <script defer src="data/stations.js?v=5"></script>
-  <script defer src="history.js?v=5"></script>
-  <script defer src="app.js?v=5"></script>
+  <script defer src="data/stations.js?v=6"></script>
+  <script defer src="history.js?v=6"></script>
+  <script defer src="app.js?v=6"></script>
   <script defer src="assets/leaflet.js"></script>
-  <script defer src="data/atlas.js?v=5"></script>
-  <script defer src="map.js?v=5"></script>
+  <script defer src="data/atlas.js?v=6"></script>
+  <script defer src="map.js?v=6"></script>
 </head>
 <body id="overview">
 <a class="skip" href="#report">Đến biểu đồ lưu lượng</a>
@@ -72,7 +72,8 @@
           <button class="square" id="minus" aria-label="Thu nhỏ" title="Thu nhỏ"><i data-icon="minus"></i></button>
         </div>
       </div>
-      <div class="legend float">
+      <button class="float" id="legendToggle" aria-expanded="false" aria-controls="legend"><i data-icon="info"></i>Chú giải</button>
+      <div class="legend float" id="legend">
         <span><b class="dot selected"></b>Đang chọn</span>
         <span><b class="dot hub"></b>Có trên Flood Hub</span>
         <span><b class="dot"></b>Điểm khác</span>
@@ -107,7 +108,7 @@
       </div>
       <div id="offline" role="status" hidden></div>
       <div class="row chart-head">
-        <h3>Lưu lượng <span>(m³/s)</span></h3>
+        <h3 id="flowLabel">Lưu lượng ô lưới <span>(m³/s)</span></h3>
         <div class="row small-actions">
           <button class="square" id="importButton" title="Mở ZIP lịch sử khác trên máy" aria-label="Mở ZIP lịch sử khác trên máy" hidden><i data-icon="folder"></i></button>
           <button class="square" id="tableToggle" title="Xem bảng số liệu" aria-label="Xem bảng số liệu"><i data-icon="table"></i></button>
@@ -122,6 +123,7 @@
         <div id="gridData" tabindex="0" hidden></div>
       </div>
       <div id="source" role="status" aria-live="polite">Đang đọc dữ liệu…</div>
+      <p id="gridNote" hidden></p>
       <div class="levels">
         <div class="row"><h3>Mực nước báo động <span>(m)</span></h3><button data-open="help" title="Cách đọc ngưỡng báo động" aria-label="Cách đọc ngưỡng báo động"><i data-icon="info"></i></button></div>
         <div id="alarm"></div>
@@ -154,7 +156,7 @@
   <div class="copy">
     <p>WebGIS phục vụ nghiên cứu. Để theo dõi cảnh báo chính thức, hãy xem <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener">Trung tâm Dự báo khí tượng thủy văn quốc gia</a> và thông báo của chính quyền địa phương.</p>
     <h3>Dự báo 7 ngày</h3>
-    <p><a href="https://open-meteo.com/en/docs/flood-api">Open-Meteo / Copernicus GloFAS</a> cung cấp lưu lượng trung bình ngày theo ô lưới mô hình. Điểm mô hình có thể lệch vị trí trạm. Thời gian truy xuất hiển thị theo giờ Việt Nam. Ngày thiếu dữ liệu được bỏ trống, không tính vào cực trị.</p>
+    <p><a href="https://open-meteo.com/en/docs/flood-api">Open-Meteo / Copernicus GloFAS</a> cung cấp lưu lượng trung bình ngày theo ô lưới mô hình. Tọa độ điểm tra cứu được ghép với ô lưới GloFAS gần nhất, độ phân giải khoảng 5 km. Ô lưới có thể thuộc một nhánh sông khác. Chưa xác minh sự tương ứng với trạm. Ngày mô hình theo UTC, thời điểm truy xuất theo giờ Việt Nam. Bấm vào tọa độ ô để xem phản hồi gốc của API. Ngày thiếu dữ liệu được bỏ trống, không tính vào cực trị.</p>
     <h3>Sự kiện lịch sử và mùa lũ</h3>
     <p>Bộ dữ liệu đã có sẵn trong mục Lịch sử. Để thử bộ khác cùng định dạng, chọn biểu tượng thư mục. Tệp riêng chỉ được đọc trong bộ nhớ của thẻ trình duyệt đến khi tải lại trang. Chuỗi dự báo lại của Google Flood Forecasting trong bộ <a href="https://vietnam-floodcaster.vercel.app/">Vietnam Floodcaster</a> (distributed_model_2026_11) gồm ngày phát hành và 10 ngày kế tiếp. Mỗi kỳ là một lần chạy mô hình. Đây không phải số đo tại trạm hoặc dự báo hiện tại.</p>
     <p>Mỗi năm từ 1981 đến 2025 đóng góp một đỉnh lưu lượng vào bảng tháng của từng hệ thống. Màu đậm biểu thị nhiều năm hơn. Ký hiệu Flood Hub theo danh mục đi kèm. Màu điểm và lưu vực không thể hiện mức nguy hiểm.</p>

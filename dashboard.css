@@ -292,3 +292,19 @@ dialog td button{color:var(--teal);font-weight:600}
 [data-theme=dark] #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.87)}
 .loading{font-size:13px;text-align:center}
 @media(max-width:1040px){#rivers:not(.results)>div{display:contents}}
+#gridNote{font-size:11px;line-height:1.5;margin:3px 0 0}
+#gridNote a{display:inline;color:var(--teal);text-decoration:underline;text-underline-offset:2px}
+#legendToggle{display:none}
+@media(max-width:760px){
+  #legendToggle{display:flex;position:absolute;z-index:2;bottom:23px;left:10px;font-size:11px;gap:5px;padding:6px 9px}
+  #legendToggle svg{width:14px;height:14px}
+  .map-card .legend{display:none;bottom:60px}
+  .map-card .legend.visible{display:grid}
+  .map-card.expanded #legendToggle{bottom:76px}
+  .map-card.expanded .legend{bottom:116px}
+  #mapCredit{font-size:9px}
+  #layers{font-size:11px;height:32px;padding:0 9px;gap:6px}
+  #rivers:not(.results){scrollbar-width:none}
+  .chart-head h3{font-size:13px}
+}
+@media(max-width:360px){.chart-head h3{font-size:12px}.small-actions .square{width:27px}}

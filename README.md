@@ -5,7 +5,7 @@
 ## Sử dụng
 
 - Chọn một trong 9 hệ thống sông hoặc tìm địa danh có dấu hay không dấu. Bấm vào điểm trên bản đồ hoặc mở danh mục 45 điểm.
-- Dự báo 7 ngày sử dụng lưu lượng trung bình ngày (m³/s) từ Open-Meteo / Copernicus GloFAS. Kiểm tra đơn vị, độ dài và ngày theo giờ Việt Nam. Nút tải lại bỏ qua bộ nhớ tạm 15 phút. Dữ liệu thiếu không được thay bằng số 0.
+- Dự báo 7 ngày sử dụng lưu lượng trung bình ngày (m³/s) từ Open-Meteo / Copernicus GloFAS. Giữ ngày mô hình theo UTC và chọn 7 ngày bắt đầu từ ngày lịch hiện tại tại Việt Nam. Hiển thị thời điểm truy xuất theo giờ Việt Nam. Ô lưới khoảng 5 km có thể lệch nhánh sông so với điểm tra cứu. Tọa độ ô và liên kết dữ liệu gốc cho phép kiểm tra lại. Nút tải lại bỏ qua bộ nhớ tạm 15 phút. Dữ liệu thiếu không được thay bằng số 0.
 - Khi mất kết nối, quá 9 giây hoặc nhận dữ liệu sai kỳ, giao diện chuyển sang Lịch sử kèm thông báo. Bấm Dự báo 7 ngày để thử lại. Trong Lịch sử, chọn ngày phát hành của từng sự kiện để xem ngày đầu và 10 ngày tiếp theo. Biểu tượng thư mục cho phép mở tệp ZIP Floodcaster khác trong bộ nhớ trình duyệt, chỉ cho phiên hiện tại. Có thể đổi biểu đồ sang bảng và xuất CSV UTF-8, phân tách bằng dấu chấm phẩy.
 - Mực nước tham khảo (m) theo Quyết định 05/2020/QĐ-TTg chỉ có ở 43 điểm liên kết với trạm. Không dùng lưu lượng để kết luận cấp báo động. Ranh giới lưu vực không biểu diễn phạm vi ngập.
 

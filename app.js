@@ -184,6 +184,8 @@ function choose(b,g,focus){
 
 function setMode(next){
   mode=next;
+  $('flowLabel').innerHTML=(next==='live'?'Lưu lượng ô lưới':'Lưu lượng lịch sử')+' <span>(m³/s)</span>';
+  $('gridNote').hidden=true;
   $('live').setAttribute('aria-pressed',next==='live');
   $('sample').setAttribute('aria-pressed',next==='history');
   $('issueRow').hidden=next==='live'||!basin.history;
@@ -274,8 +276,12 @@ async function liveForecast(force=false){
   aborter=ctrl;
   const timer=setTimeout(()=>ctrl.abort(),9000);
   try{
-    const query=new URLSearchParams({latitude:g.lat,longitude:g.lon,daily:'river_discharge',forecast_days:7,timezone:tz});
-    const response=await fetch('https://flood-api.open-meteo.com/v1/flood?'+query,{signal:ctrl.signal});
+    // Keep the model's original UTC days. Request dates explicitly across the ICT midnight boundary.
+    const day=dateICT();
+    const query=new URLSearchParams({latitude:g.lat,longitude:g.lon,daily:'river_discharge',
+      start_date:day,end_date:plusDays(day,6),timezone:'GMT',cell_selection:'nearest'});
+    const url='https://flood-api.open-meteo.com/v1/flood?'+query;
+    const response=await fetch(url,{signal:ctrl.signal});
     if(!response.ok)throw Error('HTTP '+response.status);
     const d=await response.json();
     if(request!==seq)return;
@@ -285,7 +291,7 @@ async function liveForecast(force=false){
       xs.some((x,i)=>x!==plusDays(dateICT(),i))||d.daily_units?.river_discharge!=='m³/s'){
       return historyForecast('GloFAS chưa có chuỗi hợp lệ cho 7 ngày tới.');
     }
-    const obj={xs,ys,at:Date.now(),source:`GloFAS · Open-Meteo · Truy xuất ${vnTime(new Date())} ICT, ${dateLabel(xs[0])}`};
+    const obj={xs,ys,at:Date.now(),url,gridLat:d.latitude,gridLon:d.longitude,source:`GloFAS · Open-Meteo · Truy xuất ${vnTime(new Date())} ICT, ${dateLabel(xs[0])}`};
     latest.set(g.id,obj);
     display(obj);
   }catch(err){
@@ -305,8 +311,17 @@ function display(data){
   const {xs,ys}=data,known=ys.filter(Number.isFinite);
   const peak=ys.indexOf(Math.max(...known)),low=ys.indexOf(Math.min(...known));
   const positions=[0,peak,low];
-  $('stats').innerHTML=positions.map((at,i)=>`<div><span>${[mode==='live'?'Hôm nay':'Ngày đầu',icon('peak')+'Cao nhất',icon('low')+'Thấp nhất'][i]}</span><strong>${fmt(ys[at])}</strong><small>${dateLabel(xs[at])}</small></div>`).join('');
+  $('stats').innerHTML=positions.map((at,i)=>`<div><span>${['Ngày đầu',icon('peak')+'Cao nhất',icon('low')+'Thấp nhất'][i]}</span><strong>${fmt(ys[at])}</strong><small>${dateLabel(xs[at])}</small></div>`).join('');
   $('source').textContent=data.source+(known.length<ys.length?` · Thiếu ${ys.length-known.length} ngày`:'');
+  if(!data.issued){
+    const link=document.createElement('a');
+    link.href=data.url;link.target='_blank';link.rel='noopener';
+    link.textContent=Number.isFinite(data.gridLat)&&Number.isFinite(data.gridLon)?
+      `Ô ${data.gridLat.toFixed(3)}°B, ${data.gridLon.toFixed(3)}°Đ`:'Ô GloFAS';
+    link.title='Xem dữ liệu gốc của Open-Meteo';
+    $('gridNote').replaceChildren(link,' · Ngày UTC · Lưới ~5 km có thể lệch nhánh sông.');
+    $('gridNote').hidden=false;
+  }
   $('csv').disabled=$('tableToggle').disabled=false;
   $('gridData').innerHTML=`<table><thead><tr><th>Ngày</th><th>Lưu lượng (m³/s)</th></tr></thead><tbody>${xs.map((day,i)=>`<tr><td>${dateLabel(day)}</td><td>${fmt(ys[i])}</td></tr>`).join('')}</tbody></table>`;
   $('gridData').scrollTop=0;
@@ -325,8 +340,8 @@ $('tableToggle').onclick=()=>{
 $('csv').onclick=()=>{
   if(!series)return;
   const {xs,ys,issued}=series;
-  const file=['Điểm mô hình;Sông;Hệ thống;Vĩ độ;Kinh độ;Loại;Nguồn;Kỳ phát hành;Ngày;Lưu lượng (m³/s)'];
-  xs.forEach((day,i)=>file.push([gauge.place,gauge.river,basin.vi,gauge.lat,gauge.lon,issued?'Lịch sử':'Dự báo',issued?(basin.local?'Tệp trên máy':'Google reforecast'):'GloFAS / Open-Meteo',issued||'',day,ys[i]??''].join(';')));
+  const file=['Điểm mô hình;Sông;Hệ thống;Vĩ độ;Kinh độ;Loại;Nguồn;Kỳ phát hành;Ngày;Lưu lượng (m³/s);Vĩ độ ô GloFAS;Kinh độ ô GloFAS;Múi giờ ngày mô hình;Truy xuất UTC'];
+  xs.forEach((day,i)=>file.push([gauge.place,gauge.river,basin.vi,gauge.lat,gauge.lon,issued?'Lịch sử':'Dự báo',issued?(basin.local?'Tệp trên máy':'Google reforecast'):'GloFAS / Open-Meteo',issued||'',day,ys[i]??'',series.gridLat??'',series.gridLon??'',issued?'':'UTC',series.at?new Date(series.at).toISOString():''].join(';')));
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+file.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download=`${basin.id}-${normalize(gauge.place).replace(/[^a-z0-9]+/g,'-')}-${mode}-${xs[0]}.csv`;

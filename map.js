@@ -11,9 +11,10 @@ if(window.L&&window.FLOOD&&window.ATLAS){
   function home(){
     overview=true;
     const height=$('map').clientHeight;
-    const zoom=Math.min(Math.log2(height/12.4),Math.log2($('map').clientWidth/7.7));
-    map.setView([16.35,106.75],zoom,{animate:false});
+    const mobile=$('map').clientWidth<430;
+    const zoom=Math.min(Math.log2(height/(mobile?14.1:12.4)),Math.log2($('map').clientWidth/7.7));
     map.setMinZoom(Math.min(zoom,5.25));
+    map.setView([mobile?16.45:16.35,106.75],zoom,{animate:false});
   }
   home();
   function pane(name,order){
@@ -56,10 +57,14 @@ if(window.L&&window.FLOOD&&window.ATLAS){
   ];
   const labels=L.layerGroup().addTo(map);
   const markers=new Map();
+  const markerSize=()=>map.getZoom()<5.5?4.2:5.5;
+  function adjustMarkers(){
+    for(const m of markers.values())if(m!==active)m.setRadius(markerSize());
+  }
   const coords=g=>[g.lat,g.lon];
   let active,halo;
   for(const {b,g} of all){
-    const m=L.circleMarker(coords(g),{radius:5.5,weight:1.8,color:'#fff',fillOpacity:1,
+    const m=L.circleMarker(coords(g),{radius:markerSize(),weight:1.8,color:'#fff',fillOpacity:1,
       fillColor:g.flood_hub?'#009b88':'#326b95',className:'station-marker',bubblingMouseEvents:false})
       .addTo(map);
     m.on('click',()=>choose(b,g,'map'));
@@ -92,7 +97,7 @@ if(window.L&&window.FLOOD&&window.ATLAS){
       if(g===gauge)reserve(pos.x+55,pos.y,100,34);
     }
     for(const [lat,lon,txt,type] of names){
-      if(zoom<6.4&&type==='city')continue;
+      if(zoom<6.4&&!type&&txt.length>10)continue;
       if(zoom>7.4&&type==='country')continue;
       label(lat,lon,txt,type);
     }
@@ -102,7 +107,7 @@ if(window.L&&window.FLOOD&&window.ATLAS){
   }
   function select(focus){
     if(active){
-      active.closeTooltip().unbindTooltip().setRadius(5.5).setStyle({weight:1.8,fillColor:active.normalColor});
+      active.closeTooltip().unbindTooltip().setRadius(markerSize()).setStyle({weight:1.8,fillColor:active.normalColor});
       active.bindTooltip(active.normalText,{direction:'top',offset:[0,-6]});
       halo.remove();
     }
@@ -113,7 +118,8 @@ if(window.L&&window.FLOOD&&window.ATLAS){
     if(focus==='basin'){
       const bounds=L.latLngBounds(basin.gauges.map(coords)).pad(.15);
       overview=false;
-      map.fitBounds(bounds,{padding:[45,64],maxZoom:9,animate:false});
+      const small=map.getSize().x<430;
+      map.fitBounds(bounds,{paddingTopLeft:[34,62],paddingBottomRight:[small?47:80,small?49:117],maxZoom:9,animate:false});
     }else if(focus==='point'){
       overview=false;map.setView(coords(gauge),Math.max(7.55,map.getZoom()),{animate:false});
     }else if(focus==='map'){
@@ -122,12 +128,20 @@ if(window.L&&window.FLOOD&&window.ATLAS){
         overview=false;map.panTo(coords(gauge),{animate:false});
       }
     }
+    const p=map.latLngToContainerPoint(coords(gauge));
+    const size=map.getSize();
+    if(!overview&&(p.x<165&&p.y>size.y-146||p.x>size.x-75&&p.y>size.y-176)){
+      map.panTo(coords(gauge),{animate:false});
+    }
     active=markers.get(gauge.id);
     active.normalColor=gauge.flood_hub?'#009b88':'#326b95';
     active.normalText=`${gauge.place} · ${labelRiver(gauge)}`;
     halo=L.circleMarker(coords(gauge),{radius:15,interactive:false,weight:1.2,color:'#f27c43',fillOpacity:.24}).addTo(map);
     active.unbindTooltip().setRadius(8).setStyle({fillColor:'#ef733c',weight:2.5}).bringToFront();
-    active.bindTooltip(gauge.place,{permanent:true,direction:'right',offset:[9,0]}).openTooltip();
+    const space=map.getSize().x-map.latLngToContainerPoint(coords(gauge)).x;
+    const right=space>gauge.place.length*7+45;
+    active.bindTooltip(gauge.place,{permanent:true,direction:right?'right':'left',offset:[right?9:-9,0]}).openTooltip();
+    adjustMarkers();
     $('mapDetails').textContent='Xem dữ liệu · '+gauge.place;
     drawLabels();
   }
@@ -163,11 +177,16 @@ if(window.L&&window.FLOOD&&window.ATLAS){
     drawLabels();
   }
   $('streets').onchange=streets;
+  $('legendToggle').onclick=()=>{
+    const open=$('legend').classList.toggle('visible');
+    $('legendToggle').setAttribute('aria-expanded',open);
+  };
   $('layers').onclick=()=>{
     $('layerPanel').hidden=!$('layerPanel').hidden;
     $('layers').setAttribute('aria-expanded',!$('layerPanel').hidden);
   };
   document.addEventListener('click',e=>{
+    if(!e.target.closest('#legendToggle,#legend')&&$('legend').classList.contains('visible'))$('legendToggle').click();
     if(!e.target.closest('#layerPanel,#layers')&&!$('layerPanel').hidden)$('layers').click();
   });
   $('plus').onclick=()=>{overview=false;map.zoomIn(.75)};
@@ -195,6 +214,7 @@ if(window.L&&window.FLOOD&&window.ATLAS){
   });
   map.on('dragstart dblclick',()=>{overview=false});
   map.on('moveend',drawLabels);
+  map.on('zoomend',adjustMarkers);
   window.addEventListener('station',e=>select(e.detail.focus));
   new ResizeObserver(()=>{
     map.invalidateSize({pan:true,animate:false});
