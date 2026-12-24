@@ -11,11 +11,9 @@ for (const b of basins) {
   assert(zones[b.id]?.length);
   assert.equal(b.season.years.length,12);
   assert.equal(b.season.years.reduce((n,v)=>n+v,0),45);
-  if(b.main)assert(b.gauges.some(p=>p.id===b.main));
-  if(b.history){
-    assert(b.history.issues.some(i=>i.issued===b.history.default_issue));
-    issues+=b.history.issues.length;
-  }
+  assert(b.gauges.some(p=>p.id===b.main));
+  assert(b.history.issues.some(i=>i.issued===b.history.default_issue));
+  issues+=b.history.issues.length;
   for (const p of b.gauges) {
     assert(!unique.has(p.id));
     unique.add(p.id);
@@ -26,7 +24,7 @@ for (const b of basins) {
       const [,l1,l2,l3]=alarms[p.alarm];
       assert(l1<l2&&l2<l3);
     }
-    for (const i of b.history?.issues||[]) {
+    for (const i of b.history.issues) {
       assert.equal(i.flow[p.id].length,b.history.lead_days.length);
       assert(i.flow[p.id].every(v=>Number.isFinite(v)&&v>=0));
       series++;

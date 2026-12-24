@@ -2,6 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const paths = {
+  folder:'M3 5h7l2 3h9v12H3zM3 11h18',
   map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16m6-14v16',
   calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M7 14h2m4 0h3M7 17h2',
   list:'M8 6h13M8 12h13M8 18h13M3 6h.8M3 12h.8M3 18h.8',
@@ -157,10 +158,10 @@ function details(){
   const peakMonth=s.years.indexOf(peak)+1;
   $('basinSummary').innerHTML=`<h3>${basin.vi}</h3>
     <p>${groups.find(x=>x.id===basin.group).vi} · ${basin.gauges.length} điểm mô hình</p>
-    <dl><div><dt>Điểm có trên Flood Hub</dt><dd>${basin.gauges.filter(g=>g.flood_hub).length}/${basin.gauges.length}</dd></div>
-    <div><dt>Điểm có ngưỡng mực nước</dt><dd>${basin.gauges.filter(g=>g.alarm).length}/${basin.gauges.length}</dd></div>
+    <dl><div><dt>Diện tích lưu vực</dt><dd>${fmt(basin.area_km2)} km²</dd></div>
+    <div><dt>Mùa lũ chính</dt><dd>Tháng ${s.from} – ${s.to}</dd></div>
     <div><dt>Tháng có nhiều đỉnh lũ nhất</dt><dd>T${peakMonth} · ${peak}/45 năm</dd></div></dl>
-    <p class="note"><strong>Lưu ý khi đọc mô hình</strong>${basin.id==="mekong"?"Tại Tân Châu, lưu lượng mô hình đại diện cho toàn dòng Mê Kông. Sự phân dòng giữa sông Tiền và sông Hậu cùng tác động của thủy triều có thể làm thay đổi giá trị thực tế.":"Lưu lượng trung bình ngày có thể bỏ sót đỉnh lũ ngắn. Mô hình chưa thể hiện đầy đủ hoạt động điều tiết hồ, ảnh hưởng thủy triều và ngập cục bộ."}</p>`;
+    <p class="note"><strong>Lưu ý khi đọc mô hình</strong>${basin.note}</p>`;
 }
 function choose(b,g,focus){
   const changed=basin!==b;
@@ -188,6 +189,7 @@ function setMode(next){
   $('issueRow').hidden=next==='live'||!basin.history;
   $('chartArea').classList.remove('compact');
   $('importPanel').hidden=next==='live'||!!basin.history;
+  $('importButton').hidden=next==='live';
   $('refresh').hidden=next!=='live';
   $('offline').hidden=true;
   $('tip').hidden=true;
@@ -216,7 +218,7 @@ function historyForecast(message){
   const ys=i?.flow[gauge.id];
   if(!ys||!ys.some(Number.isFinite))return clearReport('Chưa có chuỗi lịch sử ở kỳ này.');
   display({xs:s.lead_days.map(day=>plusDays(i.issued,day)),ys,issued:i.issued,
-    source:`Dự báo lại của Google · Kỳ ${dateLabel(i.issued)} · Dữ liệu lịch sử`});
+    source:`${basin.local?'Tệp trên máy':'Dự báo lại của Google'} · Kỳ ${dateLabel(i.issued)} · Dữ liệu lịch sử`});
 }
 function placeholder(text,action,fn){
   $('chartArea').classList.add('compact');
@@ -225,6 +227,7 @@ function placeholder(text,action,fn){
   $('chart').innerHTML='<div class="no-data">'+text+'<button>'+action+'</button></div>';
   $('chart').querySelector('button').onclick=fn;
 }
+$('importButton').onclick=()=>{$('importPanel').hidden=!$('importPanel').hidden};
 $('getFile').onclick=()=>$('historyFile').click();
 $('historyFile').onchange=async event=>{
   const file=event.target.files[0];
@@ -235,7 +238,7 @@ $('historyFile').onchange=async event=>{
     const imported=await readArchive(file,basins);
     for(const b of basins){
       if(imported.has(b.id)){
-        b.history=imported.get(b.id);
+        b.history=imported.get(b.id);b.local=true;
         b.event='Lịch sử · '+b.history.default_issue.slice(0,4);
       }
     }
@@ -323,7 +326,7 @@ $('csv').onclick=()=>{
   if(!series)return;
   const {xs,ys,issued}=series;
   const file=['Điểm mô hình;Sông;Hệ thống;Vĩ độ;Kinh độ;Loại;Nguồn;Kỳ phát hành;Ngày;Lưu lượng (m³/s)'];
-  xs.forEach((day,i)=>file.push([gauge.place,gauge.river,basin.vi,gauge.lat,gauge.lon,issued?'Lịch sử':'Dự báo',issued?'Google reforecast':'GloFAS / Open-Meteo',issued||'',day,ys[i]??''].join(';')));
+  xs.forEach((day,i)=>file.push([gauge.place,gauge.river,basin.vi,gauge.lat,gauge.lon,issued?'Lịch sử':'Dự báo',issued?(basin.local?'Tệp trên máy':'Google reforecast'):'GloFAS / Open-Meteo',issued||'',day,ys[i]??''].join(';')));
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+file.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download=`${basin.id}-${normalize(gauge.place).replace(/[^a-z0-9]+/g,'-')}-${mode}-${xs[0]}.csv`;

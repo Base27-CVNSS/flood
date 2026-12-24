@@ -8,14 +8,14 @@
   <meta name="description" content="Tra cứu 45 điểm mô hình trên 9 hệ thống sông, dự báo lưu lượng 7 ngày và phân bố đỉnh lũ giai đoạn 1981–2025. Dữ liệu phục vụ nghiên cứu.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="assets/leaflet.css">
-  <link rel="stylesheet" href="dashboard.css?v=4">
+  <link rel="stylesheet" href="dashboard.css?v=5">
   <script>try { document.documentElement.dataset.theme=localStorage.getItem('flood-theme')||'light' } catch {}</script>
-  <script defer src="data/stations.js?v=4"></script>
-  <script defer src="history.js?v=4"></script>
-  <script defer src="app.js?v=4"></script>
+  <script defer src="data/stations.js?v=5"></script>
+  <script defer src="history.js?v=5"></script>
+  <script defer src="app.js?v=5"></script>
   <script defer src="assets/leaflet.js"></script>
-  <script defer src="data/atlas.js?v=4"></script>
-  <script defer src="map.js?v=4"></script>
+  <script defer src="data/atlas.js?v=5"></script>
+  <script defer src="map.js?v=5"></script>
 </head>
 <body id="overview">
 <a class="skip" href="#report">Đến biểu đồ lưu lượng</a>
@@ -102,13 +102,14 @@
       </div>
       <div id="importPanel" hidden>
         <div class="row"><strong>Lịch sử trên máy</strong><button id="getFile" class="border">Chọn ZIP</button></div>
-        <p id="importText">Chọn vietnam_floodcaster_data.zip để xem chuỗi lịch sử. Tệp chỉ được đọc trong trình duyệt.</p>
+        <p id="importText">Chọn ZIP Floodcaster khác để thay lịch sử trong phiên này. Tệp chỉ được đọc trong trình duyệt.</p>
         <input type="file" id="historyFile" accept=".zip" hidden>
       </div>
       <div id="offline" role="status" hidden></div>
       <div class="row chart-head">
         <h3>Lưu lượng <span>(m³/s)</span></h3>
         <div class="row small-actions">
+          <button class="square" id="importButton" title="Mở ZIP lịch sử khác trên máy" aria-label="Mở ZIP lịch sử khác trên máy" hidden><i data-icon="folder"></i></button>
           <button class="square" id="tableToggle" title="Xem bảng số liệu" aria-label="Xem bảng số liệu"><i data-icon="table"></i></button>
           <button class="square" id="csv" title="Tải CSV" aria-label="Tải CSV"><i data-icon="download"></i></button>
           <button class="square" id="refresh" title="Tải lại dự báo" aria-label="Tải lại dự báo"><i data-icon="refresh"></i></button>
@@ -155,7 +156,7 @@
     <h3>Dự báo 7 ngày</h3>
     <p><a href="https://open-meteo.com/en/docs/flood-api">Open-Meteo / Copernicus GloFAS</a> cung cấp lưu lượng trung bình ngày theo ô lưới mô hình. Điểm mô hình có thể lệch vị trí trạm. Thời gian truy xuất hiển thị theo giờ Việt Nam. Ngày thiếu dữ liệu được bỏ trống, không tính vào cực trị.</p>
     <h3>Sự kiện lịch sử và mùa lũ</h3>
-    <p>Chọn tệp vietnam_floodcaster_data.zip từ máy trong mục Lịch sử. Dữ liệu được giữ trong bộ nhớ của thẻ trình duyệt đến khi tải lại trang. Chuỗi dự báo lại của Google Flood Forecasting trong bộ <a href="https://vietnam-floodcaster.vercel.app/">Vietnam Floodcaster</a> (distributed_model_2026_11) gồm ngày phát hành và 10 ngày kế tiếp. Mỗi kỳ là một lần chạy mô hình. Đây không phải số đo tại trạm hoặc dự báo hiện tại.</p>
+    <p>Bộ dữ liệu đã có sẵn trong mục Lịch sử. Để thử bộ khác cùng định dạng, chọn biểu tượng thư mục. Tệp riêng chỉ được đọc trong bộ nhớ của thẻ trình duyệt đến khi tải lại trang. Chuỗi dự báo lại của Google Flood Forecasting trong bộ <a href="https://vietnam-floodcaster.vercel.app/">Vietnam Floodcaster</a> (distributed_model_2026_11) gồm ngày phát hành và 10 ngày kế tiếp. Mỗi kỳ là một lần chạy mô hình. Đây không phải số đo tại trạm hoặc dự báo hiện tại.</p>
     <p>Mỗi năm từ 1981 đến 2025 đóng góp một đỉnh lưu lượng vào bảng tháng của từng hệ thống. Màu đậm biểu thị nhiều năm hơn. Ký hiệu Flood Hub theo danh mục đi kèm. Màu điểm và lưu vực không thể hiện mức nguy hiểm.</p>
     <h3>Mực nước và lưu lượng</h3>
     <p>Các ngưỡng tham khảo theo <a href="https://vanban.chinhphu.vn/default.aspx?pageid=27160&amp;docid=199001">Quyết định 05/2020/QĐ-TTg</a> trong bộ dữ liệu, tính bằng mét tại trạm được ghi tên. Không dùng lưu lượng (m³/s) để kết luận vượt báo động I, II hoặc III. Mô hình không thể hiện đầy đủ vận hành hồ, ngập đô thị hay nước dâng.</p>
